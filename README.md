@@ -32,3 +32,10 @@
 - 앱 실행(소스에서): `pip install lxml pywebview` 후 `python source/app.py`
 - 브라우저용 웹 서버로 실행: `pip install lxml` 후 `python source/server.py` → http://127.0.0.1:8000
 - exe 다시 만들기: `py source/build.py`
+
+## 라이선스와 고지
+
+- 이 편집기 코드: [MIT 라이선스](LICENSE)
+- exe에 함께 들어 있는 외부 소프트웨어(Python, lxml, pywebview 등)의 저작권과 라이선스: [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt)
+- HWPX(OWPML)는 한글과컴퓨터가 공개한 개방형 문서 형식(KS X 6101)이며, 이 프로그램은 그 공개 형식을 바탕으로 만들었습니다.
+- "한글", "한컴오피스"는 한글과컴퓨터의 상표입니다. 이 프로그램은 한글과컴퓨터와 관련이 없는 독립 프로그램입니다.
