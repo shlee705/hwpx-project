@@ -234,7 +234,9 @@ class Handler(BaseHTTPRequestHandler):
             doc.pop("from_hwp", None)
             if req.get("name"):
                 doc["name"] = hwpx_name(req["name"])
-        self.send_json(view_of(req["id"], doc))
+        view = view_of(req["id"], doc)
+        view["srcmap"] = getattr(new_pkg, "srcmap", {}) or {}
+        self.send_json(view)
 
 
 def main():

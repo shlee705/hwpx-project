@@ -45,9 +45,57 @@
   .colorbtn .bar { position: absolute; left: 6px; right: 6px; bottom: 3px; height: 4px; border-radius: 1px; }
   .arrow { font-size: 9px; color: var(--muted); padding: 0 2px; min-width: 14px; }
   #status { margin-left: auto; color: var(--muted); }
-  .ctx { display: none; background: #f6f8fc; }
-  .ctx.show { display: flex; }
-  .ctx b { color: var(--accent); margin-right: 6px; }
+  /* ---------- 맨 위 줄 · 파일 메뉴 */
+  .titlebar { display: flex; align-items: center; gap: 4px; padding: 4px 10px; background: #2b5fd9; color: #fff; }
+  .titlebar .brand { color: #fff; margin-right: 6px; }
+  .titlebar .tb { color: #fff; } .titlebar .tb:hover { background: rgba(255,255,255,.18); border-color: transparent; }
+  .titlebar .tb:disabled { opacity: .45; }
+  .titlebar #status { color: #dbe5ff; }
+  .qsep { width: 1px; height: 18px; background: rgba(255,255,255,.35); margin: 0 4px; }
+  .titlebar input.fname { margin-left: 8px; width: 240px; height: 26px; background: rgba(255,255,255,.16); border-color: transparent; color: #fff; }
+  .titlebar input.fname::placeholder { color: #c9d6fb; }
+  .titlebar input.fname:focus { background: #fff; color: var(--ink); outline: none; }
+  .menuwrap { position: relative; }
+  .filebtn { font: inherit; height: 28px; padding: 0 12px; border: 0; border-radius: 5px; background: rgba(255,255,255,.18); color: #fff; cursor: pointer; font-weight: 600; }
+  .filebtn:hover, .filebtn.open { background: rgba(255,255,255,.3); }
+  .caret { font-size: 9px; opacity: .8; }
+  .menu { position: absolute; left: 0; top: 32px; min-width: 250px; background: #fff; color: var(--ink); border: 1px solid var(--line);
+          border-radius: 8px; box-shadow: 0 8px 28px rgba(0,0,0,.18); padding: 6px; display: none; z-index: 70; }
+  .menu.show { display: block; }
+  .menu .mi { display: flex; justify-content: space-between; align-items: center; gap: 18px; width: 100%; font: inherit; border: 0; background: none;
+              padding: 7px 10px; border-radius: 5px; cursor: pointer; text-align: left; color: var(--ink); }
+  .menu .mi:hover { background: var(--hover); } .menu .mi:disabled { opacity: .4; cursor: default; background: none; }
+  .menu kbd { font: 11px "Malgun Gothic", sans-serif; color: var(--muted); }
+  .menu hr { border: 0; border-top: 1px solid #eef0f3; margin: 5px 4px; }
+  .menu [hidden] { display: none !important; }
+  /* ---------- 탭 · 리본 */
+  .tabs { display: flex; gap: 2px; padding: 0 10px; background: #f3f5f9; border-bottom: 1px solid var(--line); }
+  .tabs button { font: inherit; border: 0; background: none; padding: 7px 14px 6px; cursor: pointer; color: #4b5563; border-bottom: 3px solid transparent; }
+  .tabs button:hover { color: var(--ink); background: #e8ecf4; }
+  .tabs button.on { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; background: #fff; }
+  .tabs .ctxtab { color: #b45309; } .tabs .ctxtab.on { color: #b45309; border-bottom-color: #f59f00; }
+  .ribbon { background: #fff; min-height: 86px; }
+  .panel { display: none; align-items: stretch; padding: 6px 8px 2px; gap: 0; flex-wrap: wrap; }
+  .panel.on { display: flex; }
+  .grp { display: flex; flex-direction: column; padding: 0 10px; border-right: 1px solid #eceef2; }
+  .grp:last-child { border-right: 0; }
+  .gbody { display: flex; flex-direction: column; gap: 3px; flex: 1; justify-content: center; }
+  .gbody.row1 { flex-direction: row; align-items: center; gap: 4px; }
+  .gbody .ln { display: flex; align-items: center; gap: 3px; white-space: nowrap; }
+  .glabel { text-align: center; font-size: 11px; color: var(--muted); padding: 3px 0 2px; }
+  .tb.big { flex-direction: column; height: 60px; min-width: 58px; gap: 3px; font-size: 12px; padding: 4px 6px; }
+  .tb.big svg { width: 26px; height: 26px; }
+  .bigtxt { font-size: 22px; line-height: 26px; }
+  .lbl { color: var(--muted); font-size: 12px; min-width: 30px; }
+  .colorin { width: 30px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 4px; }
+  .sliders { display: flex; flex-direction: column; gap: 2px; margin-left: 8px; font-size: 12px; color: #4b5563; }
+  .sliders input[type=range] { width: 80px; vertical-align: middle; }
+  .sliders .tb { height: 22px; font-size: 12px; justify-content: flex-start; }
+  .tb.eff, .tb.wrapbtn { flex-direction: column; height: 62px; min-width: 56px; font-size: 11px; gap: 2px; padding: 3px 4px; }
+  .tb.eff .thumb { width: 44px; height: 36px; border-radius: 4px; overflow: hidden; background: #eef0f4; display: block; border: 1px solid #dfe3ea; }
+  .tb.eff .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .tb.wrapbtn svg { width: 36px; height: 28px; stroke-width: 1.4; }
+  .tb.eff.on, .tb.wrapbtn.on { background: #dde6fb; border-color: #8fa9ea; }
   svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   /* ---------- 문서 영역 */
   #scroll { flex: 1; overflow: auto; padding: 24px 12px 80px; }
@@ -126,6 +174,21 @@
   #fontDlg ol { margin: 6px 0 0 18px; padding: 0; line-height: 1.7; }
   #fontDlg .body { display: block; max-width: 560px; }
   #fontDlg p { margin: 0 0 8px; line-height: 1.6; }
+  .ctxmenu { position: fixed; min-width: 210px; z-index: 75; }
+  #picDlg { max-width: 820px; }
+  #picDlg .pd { display: flex; gap: 16px; padding: 14px 16px; }
+  #picDlg .pdprev { width: 230px; height: 230px; background: repeating-conic-gradient(#f1f3f6 0 25%, #fff 0 50%) 0 0/16px 16px; border: 1px solid var(--line);
+                    border-radius: 8px; display: flex; align-items: center; justify-content: center; overflow: hidden; flex: none; }
+  #picDlg .pdprev img { max-width: 100%; max-height: 100%; }
+  #picDlg fieldset { border: 1px solid #e5e7eb; border-radius: 8px; margin: 0 0 10px; padding: 8px 12px 10px; line-height: 2; }
+  #picDlg legend { font-weight: 600; color: #374151; padding: 0 4px; }
+  #picDlg .pdwraps, #picDlg .pdeffs { display: flex; gap: 6px; flex-wrap: wrap; }
+  #picDlg .pdwraps label, #picDlg .pdeffs label { border: 1px solid var(--line); border-radius: 6px; padding: 0 8px; cursor: pointer; }
+  #picDlg .pdeffs label { display: flex; flex-direction: column; align-items: center; padding: 6px 8px; line-height: 1.3; font-size: 12px; }
+  #picDlg .pdeffs input, #picDlg .pdwraps input { accent-color: var(--accent); }
+  #picDlg .pdthumb { width: 64px; height: 48px; overflow: hidden; border-radius: 4px; margin: 2px 0; display: block; }
+  #picDlg .pdthumb img { width: 100%; height: 100%; object-fit: cover; }
+  #picDlg label:has(input:checked) { border-color: var(--accent); background: #eef3ff; }
   #findBox { position: fixed; right: 18px; top: 120px; z-index: 40; background: #fff; border: 1px solid var(--line); border-radius: 8px;
              box-shadow: 0 6px 24px rgba(0,0,0,.15); padding: 10px; display: none; width: 330px; }
   #findBox.show { display: block; }
@@ -136,135 +199,163 @@
 </head>
 <body>
 <div class="top">
-  <div class="row">
+  <!-- 맨 위 줄: 파일 메뉴 · 빠른 실행 · 파일 이름 -->
+  <div class="titlebar">
     <span class="brand">HWPX 편집기</span>
-    <button class="btn" id="bNew">새 문서</button>
-    <button class="btn" id="bOpen" title="열기 (Ctrl+O)">열기</button>
+    <div class="menuwrap">
+      <button class="filebtn" id="bFileMenu" title="파일">파일 <span class="caret">▾</span></button>
+      <div class="menu" id="fileMenu">
+        <button class="mi" id="bNew"><span>새 문서</span><kbd>Ctrl+N</kbd></button>
+        <button class="mi" id="bOpen"><span>열기…</span><kbd>Ctrl+O</kbd></button>
+        <hr>
+        <button class="mi" id="bSave" disabled><span>저장</span><kbd>Ctrl+S</kbd></button>
+        <button class="mi" id="bSaveAs" disabled><span>다른 이름으로 저장…</span><kbd>Ctrl+Shift+S</kbd></button>
+        <button class="mi" id="bPdf" disabled><span>PDF로 저장…</span><kbd></kbd></button>
+        <button class="mi" id="bPrint" disabled><span>인쇄…</span><kbd>Ctrl+P</kbd></button>
+        <hr class="app-only" hidden>
+        <button class="mi app-only" id="bAssoc" hidden><span>.hwpx 파일을 이 앱으로 열기 설정</span><kbd></kbd></button>
+      </div>
+    </div>
     <input type="file" id="file" accept=".hwpx,.hwp" hidden>
-    <button class="btn primary" id="bSave" title="HWPX로 저장 (Ctrl+S)" disabled>저장</button>
-    <button class="btn" id="bSaveAs" title="다른 이름으로 저장 (Ctrl+Shift+S)" disabled>다른 이름으로</button>
-    <button class="btn" id="bPdf" title="PDF로 저장" disabled>PDF로 저장</button>
-    <button class="btn" id="bPrint" title="인쇄 (Ctrl+P)" disabled>인쇄</button>
-    <input class="txt" id="fname" placeholder="파일 이름.hwpx" disabled>
-    <span class="sep"></span>
-    <button class="tb" id="bSetup" title="쪽 설정 (용지·여백·머리말·쪽 번호)" disabled><svg viewBox="0 0 24 24"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/></svg>쪽 설정</button>
-    <button class="tb" id="bFind" title="찾기/바꾸기 (Ctrl+F, Ctrl+H)" disabled><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>찾기</button>
-    <button class="tb app-only" id="bAssoc" title=".hwpx 파일을 더블클릭하면 이 앱으로 열리게 설정" hidden>파일 연결</button>
+    <span class="qsep"></span>
+    <button class="tb q" id="qSave" title="저장 (Ctrl+S)" disabled><svg viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h8V3M8 21v-7h8v7"/></svg></button>
+    <button class="tb q" data-cmd="undo" title="실행 취소 (Ctrl+Z)"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
+    <button class="tb q" data-cmd="redo" title="다시 실행 (Ctrl+Y)"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
+    <input class="txt fname" id="fname" placeholder="파일 이름.hwpx" disabled title="저장할 파일 이름">
     <span id="status"></span>
   </div>
-  <div class="row" id="ribbon">
-    <button class="tb" data-cmd="undo" title="실행 취소 (Ctrl+Z)"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
-    <button class="tb" data-cmd="redo" title="다시 실행 (Ctrl+Y)"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
-    <span class="sep"></span>
-    <select id="fontSel" title="글꼴"></select>
-    <input class="txt" id="sizeIn" list="sizes" title="글자 크기(pt)">
-    <datalist id="sizes"></datalist>
-    <button class="tb" id="bGrow" title="글자 크게 (Ctrl+])">가<sup>+</sup></button>
-    <button class="tb" id="bShrink" title="글자 작게 (Ctrl+[)">가<sup>−</sup></button>
-    <span class="sep"></span>
-    <button class="tb" data-cmd="bold" title="굵게 (Ctrl+B)"><b>가</b></button>
-    <button class="tb" data-cmd="italic" title="기울임 (Ctrl+I)"><i style="font-family:serif">가</i></button>
-    <button class="tb" data-cmd="underline" title="밑줄 (Ctrl+U)"><u>가</u></button>
-    <button class="tb" data-cmd="strikeThrough" title="취소선"><s>가</s></button>
-    <button class="tb" data-cmd="superscript" title="위 첨자">x²</button>
-    <button class="tb" data-cmd="subscript" title="아래 첨자">x₂</button>
-    <button class="tb colorbtn" id="bColor" title="글자 색">가<span class="bar" id="colorBar" style="background:#e03131"></span></button>
-    <button class="tb arrow" id="bColorPick" title="글자 색 고르기">▼</button>
-    <button class="tb colorbtn" id="bHi" title="형광펜"><svg viewBox="0 0 24 24"><path d="m9 11-6 6v3h3l6-6"/><path d="m22 5-3-3-9 9 3 3z"/></svg><span class="bar" id="hiBar" style="background:#ffe066"></span></button>
-    <button class="tb arrow" id="bHiPick" title="형광펜 색 고르기">▼</button>
-    <button class="tb" id="bSpDown" title="자간 좁게 (Alt+Shift+N)">자간−</button>
-    <button class="tb" id="bSpUp" title="자간 넓게 (Alt+Shift+W)">자간+</button>
-    <button class="tb" id="bCharDlg" title="글자 모양 (Alt+L)">글자</button>
-    <button class="tb" id="bPaint" title="서식 복사: 누른 뒤 적용할 글자를 드래그"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="14" height="6" rx="1"/><path d="M18 6h2v5h-8v3"/><rect x="10" y="14" width="4" height="7" rx="1"/></svg></button>
-    <button class="tb" data-cmd="removeFormat" title="서식 지우기"><svg viewBox="0 0 24 24"><path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/><path d="m3 3 18 18"/></svg></button>
-    <span class="sep"></span>
-    <button class="tb" data-align="left" title="왼쪽 정렬 (Ctrl+L)"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 10h12M3 14h18M3 18h12"/></svg></button>
-    <button class="tb" data-align="center" title="가운데 정렬 (Ctrl+E)"><svg viewBox="0 0 24 24"><path d="M3 6h18M6 10h12M3 14h18M6 18h12"/></svg></button>
-    <button class="tb" data-align="right" title="오른쪽 정렬 (Ctrl+R)"><svg viewBox="0 0 24 24"><path d="M3 6h18M9 10h12M3 14h18M9 18h12"/></svg></button>
-    <button class="tb" data-align="justify" title="양쪽 정렬 (Ctrl+J)"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 10h18M3 14h18M3 18h18"/></svg></button>
-    <select id="lsSel" title="줄 간격">
-      <option value="">줄간격</option><option>100</option><option>130</option><option>150</option><option>160</option>
-      <option>180</option><option>200</option><option>250</option><option>300</option>
-    </select>
-    <button class="tb" id="bOutdent" title="왼쪽 여백 줄이기"><svg viewBox="0 0 24 24"><path d="M21 6H11M21 12H11M21 18H11M7 8l-4 4 4 4"/></svg></button>
-    <button class="tb" id="bIndent" title="왼쪽 여백 늘리기"><svg viewBox="0 0 24 24"><path d="M21 6H11M21 12H11M21 18H11M3 8l4 4-4 4"/></svg></button>
-    <button class="tb" id="bBullet" title="글머리표"><svg viewBox="0 0 24 24"><circle cx="5" cy="6" r="1.3" fill="currentColor"/><circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="5" cy="18" r="1.3" fill="currentColor"/><path d="M10 6h11M10 12h11M10 18h11"/></svg></button>
-    <button class="tb" id="bNumber" title="번호 매기기"><svg viewBox="0 0 24 24"><path d="M10 6h11M10 12h11M10 18h11"/><text x="2" y="9" font-size="7" fill="currentColor" stroke="none">1</text><text x="2" y="15" font-size="7" fill="currentColor" stroke="none">2</text><text x="2" y="21" font-size="7" fill="currentColor" stroke="none">3</text></svg></button>
-    <button class="tb" id="bPara" title="문단 모양 (여백·들여쓰기·간격)">문단</button>
-    <span class="sep"></span>
-    <button class="tb" id="bTable" title="표 만들기"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 10h18M3 15h18M9 4v16M15 4v16"/></svg>표</button>
-    <button class="tb" id="bImage" title="그림 넣기"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>그림</button>
-    <input type="file" id="imgFile" accept="image/*" hidden>
-    <button class="tb" id="bChar" title="문자표 (특수 문자)">※</button>
-    <button class="tb" id="bDate" title="오늘 날짜 넣기"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></button>
-    <button class="tb" id="bBreak" title="쪽 나누기 (Ctrl+Enter)"><svg viewBox="0 0 24 24"><path d="M6 3v5h12V3M6 21v-5h12v5"/><path d="M3 12h3M9 12h2M13 12h2M18 12h3"/></svg>쪽</button>
+  <!-- 탭 -->
+  <div class="tabs" id="tabs">
+    <button data-tab="home" class="on">홈</button>
+    <button data-tab="insert">삽입</button>
+    <button data-tab="page">쪽</button>
+    <button data-tab="tools">도구</button>
+    <button data-tab="table" class="ctxtab" hidden>표</button>
+    <button data-tab="image" class="ctxtab" hidden>그림</button>
   </div>
-  <div class="row ctx" id="tableBar">
-    <b>표</b>
-    <button class="tb" data-t="rowAbove">위에 줄</button>
-    <button class="tb" data-t="rowBelow">아래에 줄</button>
-    <button class="tb" data-t="colLeft">왼쪽에 칸</button>
-    <button class="tb" data-t="colRight">오른쪽에 칸</button>
-    <span class="sep"></span>
-    <button class="tb" data-t="delRow">줄 지우기</button>
-    <button class="tb" data-t="delCol">칸 지우기</button>
-    <span class="sep"></span>
-    <button class="tb" data-t="mergeRight" title="오른쪽 칸과 합치기">→ 합치기</button>
-    <button class="tb" data-t="mergeDown" title="아래 칸과 합치기">↓ 합치기</button>
-    <button class="tb" data-t="mergeSel" title="드래그로 고른 여러 칸을 하나로 합치기 (M)">고른 칸 합치기</button>
-    <button class="tb" data-t="split" title="합친 칸 나누기">칸 나누기</button>
-    <span class="sep"></span>
-    <button class="tb colorbtn" id="bCellBg" title="칸 배경색">칸 색<span class="bar" id="cellBar" style="background:#d0ebff"></span></button>
-    <button class="tb arrow" id="bCellPick" title="칸 배경색 고르기">▼</button>
-    <select id="bdMode" title="테두리 적용 위치">
-      <option value="all">모든 테두리</option><option value="outer">바깥 테두리</option><option value="inner">안쪽 테두리</option>
-      <option value="top">위 테두리</option><option value="bottom">아래 테두리</option><option value="left">왼쪽 테두리</option>
-      <option value="right">오른쪽 테두리</option><option value="none">테두리 없음</option></select>
-    <select id="bdLine" title="선 모양">
-      <option value="SOLID|0.12 mm">실선 (가는)</option><option value="SOLID|0.4 mm">실선 (굵은)</option><option value="SOLID|0.7 mm">실선 (아주 굵은)</option>
-      <option value="DASH|0.12 mm">파선</option><option value="DOT|0.12 mm">점선</option><option value="DOUBLE_SLIM|0.5 mm">이중선</option></select>
-    <input type="color" id="bdColor" value="#000000" title="선 색" style="width:30px;height:26px;padding:0;border:1px solid var(--line);border-radius:4px">
-    <button class="tb" id="bBorder" title="고른 칸에 테두리 적용">테두리 적용</button>
-    <span class="sep"></span>
-    <button class="tb" data-va="top" title="칸 안 위쪽 정렬">⤒</button>
-    <button class="tb" data-va="middle" title="칸 안 가운데 정렬">↕</button>
-    <button class="tb" data-va="bottom" title="칸 안 아래쪽 정렬">⤓</button>
-    <span class="sep"></span>
-    <button class="tb" data-ta="left" title="표 왼쪽 정렬">표◧</button>
-    <button class="tb" data-ta="center" title="표 가운데 정렬">표▣</button>
-    <button class="tb" data-ta="right" title="표 오른쪽 정렬">표◨</button>
-    <button class="tb" data-t="evenCols">너비 같게</button>
-    <button class="tb" data-t="delTable">표 지우기</button>
-  </div>
-  <div class="row ctx" id="imageBar">
-    <b>그림</b>
-    너비 <input class="txt" id="imgW" type="number" min="10" style="width:64px">
-    높이 <input class="txt" id="imgH" type="number" min="10" style="width:64px">
-    <label title="가로세로 비율 유지"><input type="checkbox" id="imgLock" checked> 비율</label>
-    <button class="tb" data-i="orig">원래 크기</button>
-    <button class="tb" data-i="fit">쪽 너비</button>
-    <span class="sep"></span>
-    <select id="imgWrap" title="본문과의 배치">
-      <option value="inline">글자처럼 취급</option><option value="block">자리 차지</option><option value="square">어울림</option>
-      <option value="behind">글 뒤로</option><option value="front">글 앞으로</option></select>
-    <button class="tb" data-i="left" title="왼쪽">◧</button>
-    <button class="tb" data-i="center" title="가운데">▣</button>
-    <button class="tb" data-i="right" title="오른쪽">◨</button>
-    <span class="sep"></span>
-    <select id="imgEff" title="그림 효과"><option value="real">원본</option><option value="gray">회색조</option><option value="bw">흑백</option></select>
-    밝기 <input type="range" id="imgBr" min="-100" max="100" step="5" style="width:80px">
-    대비 <input type="range" id="imgCt" min="-100" max="100" step="5" style="width:80px">
-    <button class="tb" data-i="flipH" title="좌우 뒤집기">⇋</button>
-    <button class="tb" data-i="flipV" title="상하 뒤집기">⇵</button>
-    <button class="tb" data-i="reset" title="효과·밝기·대비·뒤집기 되돌리기">효과 없음</button>
-    <span class="sep"></span>
-    <span class="sep"></span>
-    <span id="imgPos" hidden>가로 <input class="txt" id="imgX" type="number" step="0.5" style="width:60px"> 세로 <input class="txt" id="imgY" type="number" step="0.5" style="width:60px"> mm</span>
-    <button class="tb" data-i="up" title="한 문단 위로 (Alt+↑)">↑</button>
-    <button class="tb" data-i="down" title="한 문단 아래로 (Alt+↓)">↓</button>
-    <button class="tb" data-i="dup" title="복제 (Ctrl+D)">복제</button>
-    <button class="tb" data-i="copy" title="복사 (Ctrl+C) – 붙일 곳에서 Ctrl+V">복사</button>
-    <button class="tb" data-i="del">그림 지우기</button>
+  <div class="ribbon">
+    <!-- 홈 -->
+    <div class="panel on" data-panel="home">
+      <div class="grp"><div class="gbody">
+        <div class="ln"><select id="fontSel" title="글꼴"></select><input class="txt" id="sizeIn" list="sizes" title="글자 크기(pt)"><datalist id="sizes"></datalist>
+          <button class="tb" id="bGrow" title="글자 크게 (Ctrl+])">가<sup>+</sup></button><button class="tb" id="bShrink" title="글자 작게 (Ctrl+[)">가<sup>−</sup></button></div>
+        <div class="ln">
+          <button class="tb" data-cmd="bold" title="굵게 (Ctrl+B)"><b>가</b></button>
+          <button class="tb" data-cmd="italic" title="기울임 (Ctrl+I)"><i style="font-family:serif">가</i></button>
+          <button class="tb" data-cmd="underline" title="밑줄 (Ctrl+U)"><u>가</u></button>
+          <button class="tb" data-cmd="strikeThrough" title="취소선"><s>가</s></button>
+          <button class="tb" data-cmd="superscript" title="위 첨자">x²</button>
+          <button class="tb" data-cmd="subscript" title="아래 첨자">x₂</button>
+          <button class="tb colorbtn" id="bColor" title="글자 색">가<span class="bar" id="colorBar" style="background:#e03131"></span></button><button class="tb arrow" id="bColorPick" title="글자 색 고르기">▼</button>
+          <button class="tb colorbtn" id="bHi" title="형광펜"><svg viewBox="0 0 24 24"><path d="m9 11-6 6v3h3l6-6"/><path d="m22 5-3-3-9 9 3 3z"/></svg><span class="bar" id="hiBar" style="background:#ffe066"></span></button><button class="tb arrow" id="bHiPick" title="형광펜 색 고르기">▼</button>
+        </div></div><div class="glabel">글자</div></div>
+      <div class="grp"><div class="gbody">
+        <div class="ln"><button class="tb" id="bCharDlg" title="글자 모양 (Alt+L)">글자 모양</button><button class="tb" id="bSpDown" title="자간 좁게 (Alt+Shift+N)">자간−</button><button class="tb" id="bSpUp" title="자간 넓게 (Alt+Shift+W)">자간+</button></div>
+        <div class="ln"><button class="tb" id="bPaint" title="서식 복사: 누른 뒤 적용할 글자를 드래그"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="14" height="6" rx="1"/><path d="M18 6h2v5h-8v3"/><rect x="10" y="14" width="4" height="7" rx="1"/></svg>서식 복사</button>
+          <button class="tb" data-cmd="removeFormat" title="서식 지우기"><svg viewBox="0 0 24 24"><path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/><path d="m3 3 18 18"/></svg>지우기</button></div>
+        </div><div class="glabel">서식</div></div>
+      <div class="grp"><div class="gbody">
+        <div class="ln">
+          <button class="tb" data-align="left" title="왼쪽 정렬 (Ctrl+L)"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 10h12M3 14h18M3 18h12"/></svg></button>
+          <button class="tb" data-align="center" title="가운데 정렬 (Ctrl+E)"><svg viewBox="0 0 24 24"><path d="M3 6h18M6 10h12M3 14h18M6 18h12"/></svg></button>
+          <button class="tb" data-align="right" title="오른쪽 정렬 (Ctrl+R)"><svg viewBox="0 0 24 24"><path d="M3 6h18M9 10h12M3 14h18M9 18h12"/></svg></button>
+          <button class="tb" data-align="justify" title="양쪽 정렬 (Ctrl+J)"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 10h18M3 14h18M3 18h18"/></svg></button>
+          <select id="lsSel" title="줄 간격"><option value="">줄 간격</option><option>100</option><option>130</option><option>150</option><option>160</option><option>180</option><option>200</option><option>250</option><option>300</option></select>
+        </div>
+        <div class="ln">
+          <button class="tb" id="bOutdent" title="왼쪽 여백 줄이기"><svg viewBox="0 0 24 24"><path d="M21 6H11M21 12H11M21 18H11M7 8l-4 4 4 4"/></svg></button>
+          <button class="tb" id="bIndent" title="왼쪽 여백 늘리기"><svg viewBox="0 0 24 24"><path d="M21 6H11M21 12H11M21 18H11M3 8l4 4-4 4"/></svg></button>
+          <button class="tb" id="bBullet" title="글머리표"><svg viewBox="0 0 24 24"><circle cx="5" cy="6" r="1.3" fill="currentColor"/><circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="5" cy="18" r="1.3" fill="currentColor"/><path d="M10 6h11M10 12h11M10 18h11"/></svg></button>
+          <button class="tb" id="bNumber" title="번호 매기기"><svg viewBox="0 0 24 24"><path d="M10 6h11M10 12h11M10 18h11"/><text x="2" y="9" font-size="7" fill="currentColor" stroke="none">1</text><text x="2" y="15" font-size="7" fill="currentColor" stroke="none">2</text><text x="2" y="21" font-size="7" fill="currentColor" stroke="none">3</text></svg></button>
+          <button class="tb" id="bPara" title="문단 모양 (여백·들여쓰기·간격)">문단 모양</button>
+        </div></div><div class="glabel">문단</div></div>
+    </div>
+    <!-- 삽입 -->
+    <div class="panel" data-panel="insert">
+      <div class="grp"><div class="gbody row1">
+        <button class="tb big" id="bTable" title="표 만들기"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 10h18M3 15h18M9 4v16M15 4v16"/></svg><span>표</span></button>
+        <button class="tb big" id="bImage" title="그림 넣기"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg><span>그림</span></button>
+        <input type="file" id="imgFile" accept="image/*" hidden>
+      </div><div class="glabel">표·그림</div></div>
+      <div class="grp"><div class="gbody row1">
+        <button class="tb big" id="bChar" title="문자표 (특수 문자)"><span class="bigtxt">※</span><span>문자표</span></button>
+        <button class="tb big" id="bDate" title="오늘 날짜 넣기"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>날짜</span></button>
+      </div><div class="glabel">기호</div></div>
+      <div class="grp"><div class="gbody row1">
+        <button class="tb big" id="bBreak" title="쪽 나누기 (Ctrl+Enter)"><svg viewBox="0 0 24 24"><path d="M6 3v5h12V3M6 21v-5h12v5"/><path d="M3 12h3M9 12h2M13 12h2M18 12h3"/></svg><span>쪽 나누기</span></button>
+      </div><div class="glabel">쪽</div></div>
+    </div>
+    <!-- 쪽 -->
+    <div class="panel" data-panel="page">
+      <div class="grp"><div class="gbody row1">
+        <button class="tb big" id="bSetup" title="용지·여백·방향" disabled><svg viewBox="0 0 24 24"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/></svg><span>쪽 설정</span></button>
+        <button class="tb big" data-setup="hf" title="머리말·꼬리말 글"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="1"/><path d="M8 6h8M8 18h8"/></svg><span>머리말·꼬리말</span></button>
+        <button class="tb big" data-setup="pn" title="쪽 번호 위치"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="1"/><text x="10" y="18" font-size="6" fill="currentColor" stroke="none">1</text></svg><span>쪽 번호</span></button>
+      </div><div class="glabel">쪽</div></div>
+    </div>
+    <!-- 도구 -->
+    <div class="panel" data-panel="tools">
+      <div class="grp"><div class="gbody row1">
+        <button class="tb big" id="bFind" title="찾기/바꾸기 (Ctrl+F, Ctrl+H)" disabled><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span>찾기·바꾸기</span></button>
+      </div><div class="glabel">편집</div></div>
+    </div>
+    <!-- 표 (표 안을 누르면 나타남) -->
+    <div class="panel" data-panel="table" id="tableBar">
+      <div class="grp"><div class="gbody">
+        <div class="ln"><button class="tb" data-t="rowAbove">위에 줄</button><button class="tb" data-t="rowBelow">아래에 줄</button><button class="tb" data-t="colLeft">왼쪽에 칸</button><button class="tb" data-t="colRight">오른쪽에 칸</button></div>
+        <div class="ln"><button class="tb" data-t="delRow">줄 지우기</button><button class="tb" data-t="delCol">칸 지우기</button><button class="tb" data-t="delTable">표 지우기</button></div>
+      </div><div class="glabel">줄·칸</div></div>
+      <div class="grp"><div class="gbody">
+        <div class="ln"><button class="tb" data-t="mergeSel" title="드래그로 고른 여러 칸을 하나로 합치기 (M)">고른 칸 합치기</button><button class="tb" data-t="split" title="합친 칸 나누기">칸 나누기</button></div>
+        <div class="ln"><button class="tb" data-t="mergeRight" title="오른쪽 칸과 합치기">→ 합치기</button><button class="tb" data-t="mergeDown" title="아래 칸과 합치기">↓ 합치기</button></div>
+      </div><div class="glabel">합치기</div></div>
+      <div class="grp"><div class="gbody">
+        <div class="ln"><select id="bdMode" title="테두리 적용 위치"><option value="all">모든 테두리</option><option value="outer">바깥 테두리</option><option value="inner">안쪽 테두리</option><option value="top">위 테두리</option><option value="bottom">아래 테두리</option><option value="left">왼쪽 테두리</option><option value="right">오른쪽 테두리</option><option value="none">테두리 없음</option></select>
+          <select id="bdLine" title="선 모양"><option value="SOLID|0.12 mm">실선 (가는)</option><option value="SOLID|0.4 mm">실선 (굵은)</option><option value="SOLID|0.7 mm">실선 (아주 굵은)</option><option value="DASH|0.12 mm">파선</option><option value="DOT|0.12 mm">점선</option><option value="DOUBLE_SLIM|0.5 mm">이중선</option></select></div>
+        <div class="ln"><input type="color" id="bdColor" value="#000000" title="선 색" class="colorin"><button class="tb" id="bBorder" title="고른 칸에 테두리 적용">테두리 적용</button>
+          <button class="tb colorbtn" id="bCellBg" title="칸 배경색">칸 색<span class="bar" id="cellBar" style="background:#d0ebff"></span></button><button class="tb arrow" id="bCellPick" title="칸 배경색 고르기">▼</button></div>
+      </div><div class="glabel">테두리·배경</div></div>
+      <div class="grp"><div class="gbody">
+        <div class="ln"><span class="lbl">칸 안</span><button class="tb" data-va="top" title="칸 안 위쪽 정렬">⤒</button><button class="tb" data-va="middle" title="칸 안 가운데 정렬">↕</button><button class="tb" data-va="bottom" title="칸 안 아래쪽 정렬">⤓</button></div>
+        <div class="ln"><span class="lbl">표</span><button class="tb" data-ta="left" title="표 왼쪽 정렬">◧</button><button class="tb" data-ta="center" title="표 가운데 정렬">▣</button><button class="tb" data-ta="right" title="표 오른쪽 정렬">◨</button><button class="tb" data-t="evenCols">너비 같게</button></div>
+      </div><div class="glabel">정렬</div></div>
+    </div>
+    <!-- 그림 (그림을 누르면 나타남) -->
+    <div class="panel" data-panel="image" id="imageBar">
+      <div class="grp"><div class="gbody row1">
+        <button class="tb big" data-i="props" title="그림 속성 (그림을 두 번 누르기)"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/><circle cx="18" cy="6" r="3" fill="#fff"/></svg><span>그림 속성</span></button>
+        <div class="sliders"><button class="tb" data-i="copy" title="복사 (Ctrl+C) – 붙일 곳에서 Ctrl+V">복사</button><button class="tb" data-i="dup" title="복제 (Ctrl+D)">복제</button><button class="tb" data-i="del">지우기</button></div>
+      </div><div class="glabel">속성·편집</div></div>
+      <div class="grp"><div class="gbody row1 effs">
+        <button class="tb eff" data-eff="real" title="원본"><span class="thumb"><img alt=""></span><span>원본</span></button>
+        <button class="tb eff" data-eff="gray" title="회색조 (흑백 사진)"><span class="thumb"><img alt=""></span><span>회색조</span></button>
+        <button class="tb eff" data-eff="bw" title="흑백 (검정·흰색 두 가지)"><span class="thumb"><img alt=""></span><span>흑백</span></button>
+        <div class="sliders">
+          <label>밝기 <input type="range" id="imgBr" min="-100" max="100" step="5"></label>
+          <label>대비 <input type="range" id="imgCt" min="-100" max="100" step="5"></label>
+          <div class="ln"><button class="tb" data-i="flipH" title="좌우 뒤집기">⇋ 좌우</button><button class="tb" data-i="flipV" title="상하 뒤집기">⇵ 상하</button><button class="tb" data-i="reset" title="효과·밝기·대비·뒤집기 되돌리기">초기화</button></div>
+        </div>
+        <select id="imgEff" hidden><option value="real">원본</option><option value="gray">회색조</option><option value="bw">흑백</option></select>
+      </div><div class="glabel">효과</div></div>
+      <div class="grp"><div class="gbody row1 wraps">
+        <button class="tb wrapbtn" data-wrap="inline" title="글자처럼 취급: 글자 줄 안에"><svg viewBox="0 0 32 24"><path d="M2 5h28M2 19h28"/><rect x="11" y="8" width="10" height="8" fill="currentColor" opacity=".35"/><path d="M2 12h7M23 12h7"/></svg><span>글자처럼</span></button>
+        <button class="tb wrapbtn" data-wrap="block" title="자리 차지: 그림 위아래로만 글"><svg viewBox="0 0 32 24"><path d="M2 4h28M2 20h28"/><rect x="10" y="8" width="12" height="8" fill="currentColor" opacity=".35"/></svg><span>자리 차지</span></button>
+        <button class="tb wrapbtn" data-wrap="square" title="어울림: 그림 옆으로 글이 흐름"><svg viewBox="0 0 32 24"><rect x="2" y="5" width="11" height="10" fill="currentColor" opacity=".35"/><path d="M16 6h14M16 10h14M16 14h14M2 19h28"/></svg><span>어울림</span></button>
+        <button class="tb wrapbtn" data-wrap="behind" title="글 뒤로: 글자 밑에 깔림"><svg viewBox="0 0 32 24"><rect x="8" y="4" width="16" height="16" fill="currentColor" opacity=".25"/><path d="M2 8h28M2 12h28M2 16h28"/></svg><span>글 뒤로</span></button>
+        <button class="tb wrapbtn" data-wrap="front" title="글 앞으로: 글자를 가림"><svg viewBox="0 0 32 24"><path d="M2 8h28M2 12h28M2 16h28"/><rect x="8" y="4" width="16" height="16" fill="currentColor" opacity=".7"/></svg><span>글 앞으로</span></button>
+        <div class="sliders">
+          <div class="ln"><button class="tb" data-i="left" title="왼쪽">◧</button><button class="tb" data-i="center" title="가운데">▣</button><button class="tb" data-i="right" title="오른쪽">◨</button></div>
+          <div class="ln"><button class="tb" data-i="up" title="한 문단 위로 (Alt+↑)">↑ 위로</button><button class="tb" data-i="down" title="한 문단 아래로 (Alt+↓)">↓ 아래로</button></div>
+          <span id="imgPos" hidden>가로 <input class="txt" id="imgX" type="number" step="0.5" style="width:56px"> 세로 <input class="txt" id="imgY" type="number" step="0.5" style="width:56px"> mm</span>
+        </div>
+        <select id="imgWrap" hidden><option value="inline">글자처럼 취급</option><option value="block">자리 차지</option><option value="square">어울림</option><option value="behind">글 뒤로</option><option value="front">글 앞으로</option></select>
+      </div><div class="glabel">배치</div></div>
+      <div class="grp"><div class="gbody">
+        <div class="ln">너비 <input class="txt" id="imgW" type="number" min="10" style="width:60px"> 높이 <input class="txt" id="imgH" type="number" min="10" style="width:60px"> px</div>
+        <div class="ln"><label title="가로세로 비율 유지"><input type="checkbox" id="imgLock" checked> 비율 유지</label><button class="tb" data-i="orig">원래 크기</button><button class="tb" data-i="fit">쪽 너비</button></div>
+      </div><div class="glabel">크기</div></div>
+
+    </div>
   </div>
 </div>
 <div id="fontNote" hidden>
@@ -339,6 +430,67 @@
   </div>
   <div class="foot"><button class="btn" data-close>닫기</button><button class="btn primary" id="fontDlgOpen">다운로드 페이지 열기</button></div>
 </dialog>
+
+<!-- 그림 속성 -->
+<dialog id="picDlg">
+  <h3>그림 속성</h3>
+  <div class="pd">
+    <div class="pdprev"><img id="pdPrev" alt="미리보기"></div>
+    <div class="pdform">
+      <fieldset><legend>크기</legend>
+        너비 <input class="txt" type="number" step="0.5" min="1" id="pdW" style="width:72px"> mm &nbsp;
+        높이 <input class="txt" type="number" step="0.5" min="1" id="pdH" style="width:72px"> mm<br>
+        <label><input type="checkbox" id="pdLock" checked> 가로세로 비율 유지</label> &nbsp;
+        <button class="btn" id="pdOrig" type="button">원래 크기로</button> <span class="hint" id="pdNat"></span>
+      </fieldset>
+      <fieldset><legend>본문과의 배치</legend>
+        <div class="pdwraps">
+          <label><input type="radio" name="pdWrap" value="inline"><span>글자처럼 취급</span></label>
+          <label><input type="radio" name="pdWrap" value="block"><span>자리 차지</span></label>
+          <label><input type="radio" name="pdWrap" value="square"><span>어울림</span></label>
+          <label><input type="radio" name="pdWrap" value="behind"><span>글 뒤로</span></label>
+          <label><input type="radio" name="pdWrap" value="front"><span>글 앞으로</span></label>
+        </div>
+        <div id="pdAlignRow">가로 정렬:
+          <label><input type="radio" name="pdAlign" value="left"> 왼쪽</label>
+          <label><input type="radio" name="pdAlign" value="center"> 가운데</label>
+          <label><input type="radio" name="pdAlign" value="right"> 오른쪽</label></div>
+        <div id="pdPosRow" hidden>위치: 가로 <input class="txt" type="number" step="0.5" id="pdX" style="width:64px"> mm, 세로 <input class="txt" type="number" step="0.5" id="pdY" style="width:64px"> mm <span class="hint">(붙은 문단 기준)</span></div>
+      </fieldset>
+      <fieldset><legend>효과</legend>
+        <div class="pdeffs">
+          <label><input type="radio" name="pdEff" value="real"><span class="pdthumb"><img alt=""></span>원본</label>
+          <label><input type="radio" name="pdEff" value="gray"><span class="pdthumb"><img alt=""></span>회색조 (흑백 사진)</label>
+          <label><input type="radio" name="pdEff" value="bw"><span class="pdthumb"><img alt=""></span>흑백 (두 가지 색)</label>
+        </div>
+        밝기 <input type="range" id="pdBr" min="-100" max="100" step="5"> <b id="pdBrV">0</b> &nbsp;
+        대비 <input type="range" id="pdCt" min="-100" max="100" step="5"> <b id="pdCtV">0</b><br>
+        <label><input type="checkbox" id="pdFH"> 좌우 뒤집기</label> &nbsp; <label><input type="checkbox" id="pdFV"> 상하 뒤집기</label>
+      </fieldset>
+    </div>
+  </div>
+  <div class="foot"><button class="btn" data-close>취소</button><button class="btn primary" id="pdOk">적용</button></div>
+</dialog>
+
+<!-- 그림 오른쪽 클릭 메뉴 -->
+<div class="menu ctxmenu" id="imgMenu">
+  <button class="mi" data-m="props"><span>그림 속성…</span><kbd>두 번 누르기</kbd></button>
+  <hr>
+  <button class="mi" data-m="eff:real"><span>원본으로</span><kbd></kbd></button>
+  <button class="mi" data-m="eff:gray"><span>회색조로 (흑백 사진)</span><kbd></kbd></button>
+  <button class="mi" data-m="eff:bw"><span>흑백으로 (두 가지 색)</span><kbd></kbd></button>
+  <button class="mi" data-m="reset"><span>효과 모두 없애기</span><kbd></kbd></button>
+  <hr>
+  <button class="mi" data-m="wrap:inline"><span>글자처럼 취급</span><kbd></kbd></button>
+  <button class="mi" data-m="wrap:square"><span>어울림</span><kbd></kbd></button>
+  <button class="mi" data-m="wrap:behind"><span>글 뒤로</span><kbd></kbd></button>
+  <button class="mi" data-m="wrap:front"><span>글 앞으로</span><kbd></kbd></button>
+  <hr>
+  <button class="mi" data-m="cut"><span>잘라내기</span><kbd>Ctrl+X</kbd></button>
+  <button class="mi" data-m="copy"><span>복사</span><kbd>Ctrl+C</kbd></button>
+  <button class="mi" data-m="dup"><span>복제</span><kbd>Ctrl+D</kbd></button>
+  <button class="mi" data-m="del"><span>지우기</span><kbd>Delete</kbd></button>
+</div>
 
 <!-- 글자 모양 -->
 <dialog id="charDlg">
@@ -489,16 +641,22 @@ $('#bNew').onclick = $('#wNew').onclick = async () => {
   } catch (err) { alert('새 문서 만들기 실패: ' + err.message); }
 };
 
-function load(v, keepScroll = false) {
+// history: undefined = 기록 새로 시작, 'saved' = 기록 유지 + 지금을 저장한 상태로, 'keep' = 기록만 유지
+function load(v, keepScroll = false, history) {
   const y = $('#scroll').scrollTop;
   doc = v; dirty = false; selectObj(null);
   doc.sections.forEach(s => s.setupChanged = false);
   $('#welcome').style.display = 'none';
-  ['#bSave', '#bSaveAs', '#fname', '#bPrint', '#bPdf', '#bSetup', '#bFind'].forEach(s => $(s).disabled = false);
+  ['#bSave', '#qSave', '#bSaveAs', '#fname', '#bPrint', '#bPdf', '#bSetup', '#bFind'].forEach(s => $(s).disabled = false);
   fillFonts();
   render();
   if (keepScroll) $('#scroll').scrollTop = y;
-  scheduleCount(); syncTitle(); checkFonts(); histReset();
+  scheduleCount(); syncTitle(); checkFonts();
+  if (history && hist.length) {
+    hist[histIdx] = snapshot();   // 다시 그린 화면(새 번호)을 지금 상태로
+    if (history === 'saved') histSaved = histIdx;
+    dirty = histIdx !== histSaved; syncTitle(); updateUndoButtons();
+  } else histReset();
 }
 
 // ============================================================ 그리기 (모델 -> DOM)
@@ -1137,16 +1295,18 @@ async function save(saveAs = false) {
   setStatus('저장 중…'); $('#bSave').disabled = $('#bSaveAs').disabled = true;
   try {
     const name = $('#fname').value.trim() || doc.name;
+    if (histTimer) histCommit();
     const v = await api('/api/save', { id: doc.id, name, sections: collect() });
+    remapHistory(v.srcmap);   // 저장으로 바뀐 문단 번호를 실행 취소 기록에도 반영
     if (IS_APP) {
       const r = await appApi().write_hwpx(v.id, name, !!saveAs);
-      if (!r) { load(v, true); dirty = true; syncTitle(); setStatus('저장 취소됨 (수정 내용은 화면에 남아 있습니다)'); return; }
+      if (!r) { load(v, true, 'keep'); dirty = true; syncTitle(); setStatus('저장 취소됨 (수정 내용은 화면에 남아 있습니다)'); return; }
       if (r.error) throw new Error(r.error);
       v.name = r.name; doc = null;
-      load(v, true); $('#fname').value = r.name;
+      load(v, true, 'saved'); $('#fname').value = r.name;
       setStatus('저장됨 – ' + r.path);
     } else {
-      load(v, true);
+      load(v, true, 'saved');
       $('#fname').value = v.name;
       download(`/api/download?id=${v.id}&name=${encodeURIComponent(v.name)}`);
       setStatus('저장 완료 – ' + v.name);
@@ -1240,7 +1400,7 @@ function fillFonts() {
 }
 
 // 툴바 버튼은 누를 때 편집 영역의 선택을 빼앗지 않게
-$$('.top .tb, .pop button').forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
+$$('.top .tb, .top .mi, .tabs button, .pop button').forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
 
 function exec(cmd, val = null) {
   if (!doc) return;
@@ -1884,7 +2044,7 @@ function selectObj(el) {
     el.classList.add('sel');
     if (el.classList.contains('img')) { fillImageBar(el); positionHandle(el); }
   }
-  $('#imageBar').classList.toggle('show', !!(el && el.classList.contains('img')));
+  setCtx('image', !!(el && el.classList.contains('img')));
 }
 function setImgWidth(f, w) {
   const img = f.querySelector('img'), ratio = (+f.dataset.nh || img.naturalHeight) / (+f.dataset.nw || img.naturalWidth) || 1;
@@ -1899,6 +2059,7 @@ function fillImageBar(f) {
   $('#imgBr').value = d.bright || 0; $('#imgCt').value = d.contrast || 0;
   $('[data-i="flipH"]').classList.toggle('on', !!+d.flipH); $('[data-i="flipV"]').classList.toggle('on', !!+d.flipV);
   $$('#imageBar [data-i="left"], #imageBar [data-i="center"], #imageBar [data-i="right"]').forEach(b => b.classList.toggle('on', b.dataset.i === (d.align || 'left')));
+  refreshImgButtons(f);
   const fl = f.classList.contains('floating'); $('#imgPos').hidden = !fl;
   if (fl) { $('#imgX').value = ((+d.x || 0) / PX_MM).toFixed(1); $('#imgY').value = ((+d.y || 0) / PX_MM).toFixed(1); }
 }
@@ -2148,6 +2309,7 @@ $$('[data-i]').forEach(b => b.onclick = () => {
   else if (op === 'up' || op === 'down') moveFigureStep(f, op === 'up' ? -1 : 1);
   else if (op === 'dup') duplicateImage(f);
   else if (op === 'copy') copyImage(f, false);
+  else if (op === 'props') openPicDlg(f);
   else setAlign(op);
 });
 function removeSelected() {
@@ -2296,7 +2458,7 @@ function updateToolbar() {
   const td = curCell();
   $$('#doc td.cur').forEach(c => c !== td && c.classList.remove('cur'));
   if (td) td.classList.add('cur');
-  $('#tableBar').classList.toggle('show', !!td);
+  setCtx('table', !!td);
 }
 let countTimer = null;
 function scheduleCount() { clearTimeout(countTimer); countTimer = setTimeout(updateCounts, 400); }
@@ -2422,6 +2584,29 @@ function snapshot() {
   };
 }
 const sameState = (a, b) => a && b && a.setups === b.setups && a.pages.length === b.pages.length && a.pages.every((h, i) => h === b.pages[i]);
+// 저장하면 서버가 문단·표·그림 번호를 새로 매기므로, 기록 속 옛 번호를 새 번호로 바꿔 둔다
+function remapTree(root, m) {
+  const pick = (kind, v) => m[kind] && m[kind][v];
+  for (const el of root.querySelectorAll('[data-src]')) {
+    const nv = pick(el.tagName === 'P' ? 'p' : 'o', el.dataset.src);
+    if (nv == null) delete el.dataset.src; else el.dataset.src = nv;
+  }
+  for (const key of ['anchor', 'tpl']) for (const el of root.querySelectorAll(`[data-${key}]`)) {
+    const nv = pick('p', el.dataset[key]);
+    if (nv == null) { delete el.dataset[key]; if (key === 'anchor') { delete el.dataset.anchorAlign; delete el.dataset.anchorLs; } }
+    else el.dataset[key] = nv;
+  }
+}
+function remapHistory(srcmap) {
+  if (!srcmap || !hist.length) return;
+  const names = doc.sections.map(s => s.name);
+  for (const snap of hist) {
+    snap.pages = snap.pages.map((html, k) => {
+      const m = srcmap[names[k]]; if (!m) return html;
+      const t = document.createElement('template'); t.innerHTML = html; remapTree(t.content, m); return t.innerHTML;
+    });
+  }
+}
 function histReset() { clearTimeout(histTimer); histTimer = 0; hist = doc ? [snapshot()] : []; histIdx = hist.length - 1; histSaved = histIdx; updateUndoButtons(); }
 function histCommit() {
   clearTimeout(histTimer); histTimer = 0;
@@ -2476,6 +2661,128 @@ document.addEventListener('beforeinput', e => {
   if (!inEditor(e.target)) return;
   if (e.inputType === 'historyUndo') { e.preventDefault(); undo(); }
   else if (e.inputType === 'historyRedo') { e.preventDefault(); redo(); }
+});
+
+// ============================================================ 탭 · 파일 메뉴
+let curTab = 'home', lastTab = 'home';
+const ctxShown = { table: false, image: false }, ctxPicked = { table: false, image: false };
+function showTab(t) {
+  curTab = t;
+  $$('#tabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  $$('.ribbon .panel').forEach(p => p.classList.toggle('on', p.dataset.panel === t));
+  if (t !== 'table' && t !== 'image') lastTab = t;
+}
+// 표 안·그림을 누르면 그 탭이 나타나고 열린다 (한글처럼). 벗어나면 원래 탭으로.
+function setCtx(kind, on) {
+  if (ctxShown[kind] === on) return;
+  ctxShown[kind] = on;
+  $(`#tabs [data-tab="${kind}"]`).hidden = !on;
+  if (on) { if (!(kind === 'table' && ctxShown.image)) showTab(kind); }
+  else if (curTab === kind) showTab(ctxShown.image ? 'image' : ctxShown.table ? 'table' : lastTab);
+}
+$$('#tabs [data-tab]').forEach(b => b.onclick = () => showTab(b.dataset.tab));
+const fileMenu = $('#fileMenu');
+$('#bFileMenu').onclick = e => { e.stopPropagation(); fileMenu.classList.toggle('show'); $('#bFileMenu').classList.toggle('open', fileMenu.classList.contains('show')); };
+fileMenu.addEventListener('click', e => { if (e.target.closest('.mi')) { fileMenu.classList.remove('show'); $('#bFileMenu').classList.remove('open'); } });
+document.addEventListener('mousedown', e => { if (!e.target.closest('.menuwrap')) { fileMenu.classList.remove('show'); $('#bFileMenu').classList.remove('open'); } });
+$('#qSave').onclick = () => save(false);
+$$('[data-setup]').forEach(b => b.onclick = () => { openSetup(); setTimeout(() => (b.dataset.setup === 'pn' ? $('#sPN') : $('#sHT')).focus(), 50); });
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'n') { e.preventDefault(); $('#bNew').click(); }
+  if (e.key === 'Escape') { fileMenu.classList.remove('show'); hideImgMenu(); }
+});
+
+// ============================================================ 그림: 효과·배치 단추, 속성 창, 오른쪽 메뉴
+function refreshImgButtons(f) {
+  const d = f.dataset, src = f.querySelector('img').src;
+  $$('#imageBar .eff').forEach(b => {
+    b.classList.toggle('on', b.dataset.eff === (d.effect || 'real'));
+    const t = b.querySelector('img'); if (t.getAttribute('src') !== src) t.src = src;
+    t.style.filter = b.dataset.eff === 'gray' ? 'grayscale(1)' : b.dataset.eff === 'bw' ? 'grayscale(1) contrast(8)' : '';
+  });
+  $$('#imageBar .wrapbtn').forEach(b => b.classList.toggle('on', b.dataset.wrap === (d.wrap || 'inline')));
+}
+function setWrap(f, v) {
+  if ((v === 'behind' || v === 'front') && !f.classList.contains('floating')) { f.dataset.x = 0; f.dataset.y = 0; }
+  Object.assign(f.dataset, { wrap: v }); applyImgLook(f); fillImageBar(f); markDirty();
+  if (v === 'behind') setStatus('글 뒤 그림은 글자에 가려지므로 Ctrl+클릭으로 고릅니다. 고른 뒤에는 끌거나 방향키로 옮기세요.');
+}
+$$('#imageBar .eff').forEach(b => b.onclick = () => imgSet({ effect: b.dataset.eff }));
+$$('#imageBar .wrapbtn').forEach(b => b.onclick = () => { if (selObj?.classList.contains('img')) setWrap(selObj, b.dataset.wrap); });
+$('#doc').addEventListener('dblclick', e => { const f = e.target.closest('figure.img') || (selObj?.classList.contains('img') && floatingAt(e.clientX, e.clientY)); if (f) { selectObj(f); openPicDlg(f); } });
+
+// 그림 속성 창: 크기·배치·위치·효과를 미리보기와 함께 한 번에
+let picTarget = null;
+const MM = v => Math.round(v / PX_MM * 10) / 10, PXv = mm => Math.round(mm * PX_MM);
+function openPicDlg(f) {
+  picTarget = f;
+  const img = f.querySelector('img'), d = f.dataset;
+  $('#pdPrev').src = img.src;
+  $('#pdW').value = MM(parseFloat(img.style.width)); $('#pdH').value = MM(parseFloat(img.style.height)); $('#pdLock').checked = true;
+  $('#pdNat').textContent = `원래 크기 ${MM(+d.nw || img.naturalWidth)} × ${MM(+d.nh || img.naturalHeight)} mm`;
+  $$('#picDlg [name=pdWrap]').forEach(r => r.checked = r.value === (d.wrap || 'inline'));
+  $$('#picDlg [name=pdAlign]').forEach(r => r.checked = r.value === (d.align || 'left'));
+  $('#pdX').value = MM(+d.x || 0); $('#pdY').value = MM(+d.y || 0);
+  $$('#picDlg [name=pdEff]').forEach(r => r.checked = r.value === (d.effect || 'real'));
+  $$('#picDlg .pdthumb img').forEach(t => t.src = img.src);
+  $('#pdBr').value = d.bright || 0; $('#pdCt').value = d.contrast || 0;
+  $('#pdFH').checked = !!+d.flipH; $('#pdFV').checked = !!+d.flipV;
+  picPreview(); $('#picDlg').showModal();
+}
+function picVals() {
+  const v = n => $(`#picDlg [name=${n}]:checked`)?.value;
+  return { wrap: v('pdWrap'), align: v('pdAlign'), effect: v('pdEff'), bright: +$('#pdBr').value, contrast: +$('#pdCt').value,
+           flipH: $('#pdFH').checked ? 1 : 0, flipV: $('#pdFV').checked ? 1 : 0 };
+}
+function picPreview() {
+  const p = picVals(), fl = [];
+  if (p.effect === 'gray') fl.push('grayscale(1)'); if (p.effect === 'bw') fl.push('grayscale(1)', 'contrast(8)');
+  if (p.bright) fl.push(`brightness(${1 + p.bright / 100})`); if (p.contrast) fl.push(`contrast(${1 + p.contrast / 100})`);
+  const pr = $('#pdPrev'); pr.style.filter = fl.join(' ');
+  pr.style.transform = (p.flipH || p.flipV) ? `scale(${p.flipH ? -1 : 1}, ${p.flipV ? -1 : 1})` : '';
+  $('#pdBrV').textContent = p.bright; $('#pdCtV').textContent = p.contrast;
+  $$('#picDlg .pdthumb img').forEach(t => { const e = t.closest('label').querySelector('input').value; t.style.filter = e === 'gray' ? 'grayscale(1)' : e === 'bw' ? 'grayscale(1) contrast(8)' : ''; });
+  const floating = p.wrap === 'behind' || p.wrap === 'front';
+  $('#pdPosRow').hidden = !floating; $('#pdAlignRow').hidden = floating;
+}
+$('#picDlg').addEventListener('input', picPreview);
+$('#picDlg').addEventListener('change', picPreview);
+$('#pdW').oninput = () => { if ($('#pdLock').checked && picTarget) { const i = picTarget.querySelector('img'), r = (+picTarget.dataset.nh || i.naturalHeight) / (+picTarget.dataset.nw || i.naturalWidth); $('#pdH').value = MM(PXv(+$('#pdW').value) * r); } };
+$('#pdH').oninput = () => { if ($('#pdLock').checked && picTarget) { const i = picTarget.querySelector('img'), r = (+picTarget.dataset.nw || i.naturalWidth) / (+picTarget.dataset.nh || i.naturalHeight); $('#pdW').value = MM(PXv(+$('#pdH').value) * r); } };
+$('#pdOrig').onclick = () => { const f = picTarget, i = f.querySelector('img'); $('#pdW').value = MM(+f.dataset.nw || i.naturalWidth); $('#pdH').value = MM(+f.dataset.nh || i.naturalHeight); };
+$('#pdOk').onclick = () => {
+  const f = picTarget; if (!f) return;
+  const img = f.querySelector('img'), p = picVals();
+  img.style.width = Math.max(10, PXv(+$('#pdW').value || 10)) + 'px'; img.style.height = Math.max(10, PXv(+$('#pdH').value || 10)) + 'px';
+  if ((p.wrap === 'behind' || p.wrap === 'front')) { p.x = Math.max(0, PXv(+$('#pdX').value || 0)); p.y = PXv(+$('#pdY').value || 0); }
+  Object.assign(f.dataset, p); applyImgLook(f); fillImageBar(f); positionHandle(f);
+  $('#picDlg').close(); markDirty();
+};
+
+// 그림 오른쪽 클릭 메뉴
+const imgMenu = $('#imgMenu');
+function hideImgMenu() { imgMenu.classList.remove('show'); }
+$('#doc').addEventListener('contextmenu', e => {
+  const f = e.target.closest('figure.img') || (selObj?.classList.contains('img') && floatingAt(e.clientX, e.clientY) === selObj ? selObj : null);
+  if (!f) return;
+  e.preventDefault(); selectObj(f);
+  imgMenu.style.left = Math.min(e.clientX, innerWidth - 220) + 'px'; imgMenu.style.top = Math.min(e.clientY, innerHeight - 380) + 'px';
+  imgMenu.classList.add('show');
+});
+document.addEventListener('mousedown', e => { if (!e.target.closest('#imgMenu')) hideImgMenu(); });
+imgMenu.addEventListener('mousedown', e => e.preventDefault());
+imgMenu.addEventListener('click', e => {
+  const b = e.target.closest('[data-m]'); const f = selObj; if (!b || !f) return;
+  hideImgMenu();
+  const [k, v] = b.dataset.m.split(':');
+  if (k === 'props') openPicDlg(f);
+  else if (k === 'eff') imgSet({ effect: v });
+  else if (k === 'wrap') setWrap(f, v);
+  else if (k === 'copy') copyImage(f, false);
+  else if (k === 'cut') copyImage(f, true);
+  else if (k === 'dup') duplicateImage(f);
+  else if (k === 'reset') imgSet({ effect: 'real', bright: 0, contrast: 0, flipH: 0, flipV: 0 });
+  else if (k === 'del') removeSelected();
 });
 
 // ============================================================ 팝업

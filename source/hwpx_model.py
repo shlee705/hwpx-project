@@ -854,6 +854,7 @@ class Writer:
         self.hpf, self.items = pkg.manifest()
         self.hpf_dirty = False
         self.z = 1000
+        self.srcmap = {}
 
     def save(self, sections):
         for name in self.pkg.sections():
@@ -867,6 +868,7 @@ class Writer:
         if self.hpf_dirty:
             self.pkg.files["Contents/content.hpf"] = to_bytes(self.hpf)
         self.pkg.update_preview()
+        self.pkg.srcmap = self.srcmap
         return self.pkg
 
     # --- 섹션
@@ -875,6 +877,7 @@ class Writer:
         self.ix = SectionIndex(root)
         self.ns = ns_of(self.ix.paras[0]) if self.ix.paras else HP
         self.claimed_p, self.claimed_o = set(), set()
+        self.copies = []   # (복사본 요소, 종류, 원래 번호): 저장 뒤 '옛 번호 → 새 번호' 대응표를 만들 때 쓴다
         self.tw = page_info(root)["tw"]
         zs = [int(o.get("zOrder", "0")) for o in self.ix.objs if (o.get("zOrder") or "").lstrip("-").isdigit()]
         self.z = max(zs + [0]) + 1
@@ -882,7 +885,7 @@ class Writer:
         saved_sec = [copy.deepcopy(r) for r in children(top[0], "run")
                      if first(r, "secPr") is not None] if top else []
         if blocks is None:  # 본문은 그대로 두고 쪽 설정만 바꿀 때
-            new = [copy.deepcopy(p) for p in top]
+            new = [self._copy(p) for p in top]
         else:
             new = self.container(blocks) or [self.empty_para()]
         pos = root.index(top[0]) if top else len(root)
@@ -894,6 +897,27 @@ class Writer:
         if setup:
             self.apply_setup(root, new, setup)
         self.pkg.files[name] = to_bytes(root)
+        # 옛 번호 → 새 번호 (화면의 실행 취소 기록을 저장 뒤에도 쓰기 위해)
+        new_ix = SectionIndex(root)
+        pos_p = {id(e): i for i, e in enumerate(new_ix.paras)}
+        pos_o = {id(e): i for i, e in enumerate(new_ix.objs)}
+        m = {"p": {}, "o": {}}
+        for el, kind, old in self.copies:
+            i = (pos_p if kind == "p" else pos_o).get(id(el))
+            if i is not None:
+                m[kind][str(old)] = i
+        self.srcmap[name] = m
+        self.copies = []
+
+    def _copy(self, orig):
+        """원본 요소를 복사하면서, 안에 든 문단/표/그림의 원래 번호를 기록한다."""
+        el = copy.deepcopy(orig)
+        for o, c in zip(orig.iter(), el.iter()):
+            if id(o) in self.ix.pidx:
+                self.copies.append((c, "p", self.ix.pidx[id(o)]))
+            elif id(o) in self.ix.oidx:
+                self.copies.append((c, "o", self.ix.oidx[id(o)]))
+        return el
 
     def fix_secpr(self, paras, saved):
         def sec_run(p):
@@ -995,7 +1019,7 @@ class Writer:
         if self._valid_p(src) and src not in self.claimed_p:
             self.claimed_p.add(src)
             orig = self.ix.paras[src]
-            el = copy.deepcopy(orig)
+            el = self._copy(orig)
             changed = False
             want = {o.get("src"): o for o in objs}
             o_orig = [c for r in children(orig, "run") for c in r if lname(c) in OBJ_TAGS]
@@ -1180,7 +1204,7 @@ class Writer:
             self.claimed_o.add(src)
             orig = self.ix.objs[src]
             if m.get("same"):
-                return copy.deepcopy(orig)
+                return self._copy(orig)
             return self.patch_table(orig, m) if kind == "tbl" else self.patch_image(orig, m)
         return self.new_table(m) if kind == "tbl" else self.new_image(m)
 
@@ -1199,7 +1223,7 @@ class Writer:
                     for tc in children(tr, "tc")] for tr in children(orig, "tr")]
         if o_shape != self._shape(rows):
             return self.new_table(m, template=orig)
-        el = copy.deepcopy(orig)
+        el = self._copy(orig)
         tcs = [tc for tr in children(el, "tr") for tc in children(tr, "tc")]
         cells = [c for r in rows for c in r]
         for tc, cell in zip(tcs, cells):
@@ -1380,7 +1404,7 @@ class Writer:
                     pts[name].set("y", str(y))
 
     def patch_image(self, orig, m):
-        el = copy.deepcopy(orig)
+        el = self._copy(orig)
         W = self._px(m.get("w"), 100) * PX
         H = self._px(m.get("h"), 100) * PX
         self._set_pic_size(el, W, H)
