@@ -34,6 +34,14 @@ CHIP = {"rect": "도형", "ellipse": "도형", "arc": "도형", "polygon": "도�
 CTRL_CHIP = {"header": "머리말", "footer": "꼬리말", "footNote": "각주", "endNote": "미주"}
 IMG_TYPES = {"image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/bmp": "bmp"}
 HP = "http://www.hancom.co.kr/hwpml/2011/paragraph"
+BORDER_TYPES = ("NONE", "SOLID", "DASH", "DOT", "DASH_DOT", "DOUBLE_SLIM", "SLIM_THICK", "THICK_SLIM")
+VALIGN_IN = {"TOP": "top", "CENTER": "middle", "BOTTOM": "bottom"}
+VALIGN_OUT = {"top": "TOP", "middle": "CENTER", "bottom": "BOTTOM"}
+HALIGN_IN = {"LEFT": "left", "CENTER": "center", "RIGHT": "right", "INSIDE": "left", "OUTSIDE": "right"}
+HALIGN_OUT = {"left": "LEFT", "center": "CENTER", "right": "RIGHT", "justify": "LEFT"}
+EFFECTS = {"REAL_PIC": "real", "GRAY_SCALE": "gray", "BLACK_WHITE": "bw"}
+WRAP_IN = {"TOP_AND_BOTTOM": "block", "SQUARE": "square", "TIGHT": "square", "THROUGH": "square",
+           "BEHIND_TEXT": "behind", "IN_FRONT_OF_TEXT": "front"}
 HC = "http://www.hancom.co.kr/hwpml/2011/core"
 DEFAULT_STYLE = {"font": "함초롬바탕", "size": 10.0, "color": "#000000", "bg": "",
                  "b": False, "i": False, "u": False, "s": False, "sup": False, "sub": False}
@@ -145,7 +153,15 @@ def norm_style(st):
         "b": bool(st.get("b")), "i": bool(st.get("i")),
         "u": bool(st.get("u")), "s": bool(st.get("s")),
         "sup": bool(st.get("sup")), "sub": bool(st.get("sub")) and not st.get("sup"),
+        "sp": _clamp_int(st.get("sp"), -50, 50),
     }
+
+
+def _clamp_int(v, lo, hi, default=0):
+    try:
+        return min(max(int(round(float(v))), lo), hi)
+    except (TypeError, ValueError):
+        return default
 
 
 def pt(v, default=0.0):
@@ -306,6 +322,7 @@ class Header:
             "s": so is not None and so.get("shape", "NONE") != "NONE",
             "sup": first(el, "supscript") is not None,
             "sub": first(el, "subscript") is not None,
+            "sp": (first(el, "spacing").get("hangul", "0") if first(el, "spacing") is not None else 0),
         })
 
     def para_style(self, pid):
@@ -400,6 +417,14 @@ class Header:
                 el.insert(0, fr)
             for lang in LANGS:
                 fr.set(lang, ids[lang])
+        if st["sp"] != cur["sp"]:
+            spc = first(el, "spacing")
+            if spc is None:
+                spc = mk(ns, "spacing")
+                fr0 = first(el, "ratio") or first(el, "fontRef")
+                el.insert(el.index(fr0) + 1 if fr0 is not None else 0, spc)
+            for lang in LANGS:
+                spc.set(lang, str(st["sp"]))
         for n in ("bold", "italic"):
             for c in children(el, n):
                 el.remove(c)
@@ -500,6 +525,51 @@ class Header:
         c = wb.get("faceColor") if wb is not None else None
         return norm_color(c, "") if c and c.lower() not in ("none", "#ffffff") else ""
 
+    SIDES = (("l", "leftBorder"), ("r", "rightBorder"), ("t", "topBorder"), ("b", "bottomBorder"))
+
+    def bf_borders(self, bid):
+        """테두리 {l,r,t,b: "종류|굵기|색"} (예: "SOLID|0.12 mm|#000000")."""
+        el = self.bf.get(bid)
+        out = {}
+        for k, tag in self.SIDES:
+            e = first(el, tag) if el is not None else None
+            out[k] = (f'{e.get("type", "NONE")}|{e.get("width", "0.12 mm")}|{norm_color(e.get("color"))}'
+                      if e is not None else "NONE|0.12 mm|#000000")
+        return out
+
+    def bf_with(self, bid, bg=None, borders=None):
+        """bid 테두리/배경을 바탕으로 bg(배경색)·borders(테두리)를 바꾼 borderFill id."""
+        if bid not in self.bf:
+            bid = self.solid_border_fill()
+        if bid not in self.bf:
+            return bid
+        want_bg = self.bf_fill(bid) if bg is None else (norm_color(bg, "") if bg else "")
+        cur_bd = self.bf_borders(bid)
+        want_bd = dict(cur_bd)
+        for k, v in (borders or {}).items():
+            parts = str(v).split("|")
+            if k in want_bd and len(parts) == 3 and parts[0] in BORDER_TYPES:
+                want_bd[k] = f"{parts[0]}|{parts[1]}|{norm_color(parts[2])}"
+        if want_bg == self.bf_fill(bid) and want_bd == cur_bd:
+            return bid
+        el = copy.deepcopy(self.bf[bid])
+        for k, tag in self.SIDES:
+            if want_bd[k] != cur_bd[k]:
+                e = first(el, tag)
+                if e is None:
+                    e = sub(el, ns_of(el), tag)
+                t, w, c = want_bd[k].split("|")
+                e.set("type", t)
+                e.set("width", w)
+                e.set("color", c)
+        if want_bg != self.bf_fill(bid):
+            for fb in children(el, "fillBrush"):
+                el.remove(fb)
+            if want_bg:
+                fb = sub(el, HC, "fillBrush")
+                sub(fb, HC, "winBrush", faceColor=want_bg, hatchColor="#999999", alpha="0")
+        return self._add_or_find(el, self.bf)
+
     def bf_with_fill(self, bid, color):
         color = norm_color(color, "") if color else ""
         if bid not in self.bf:
@@ -589,7 +659,7 @@ class Reader:
                         out.append(self.table(c))
                     elif n == "pic":
                         im = self.image(c)
-                        im["align"] = pm["align"]
+                        im["align"] = pm["align"] if im["wrap"] == "inline" else im.pop("halign", "left")
                         out.append(im)
         return out
 
@@ -641,10 +711,15 @@ class Reader:
                     "h": int(sz.get("height", "0")) // PX if sz is not None and sz.get("height") else None,
                     "bf": tc.get("borderFillIDRef"),
                     "bg": self.hdr.bf_fill(tc.get("borderFillIDRef")),
+                    "bd": self.hdr.bf_borders(tc.get("borderFillIDRef")),
+                    "va": VALIGN_IN.get((first(tc, "subList").get("vertAlign") if first(tc, "subList") is not None else "") or "CENTER", "middle"),
                     "paras": paras,
                 })
             rows.append(row)
-        return {"type": "table", "src": self.ix.oidx[id(tbl)], "rows": rows}
+        pos = first(tbl, "pos")
+        floating = pos is not None and pos.get("treatAsChar") == "0"
+        return {"type": "table", "src": self.ix.oidx[id(tbl)], "rows": rows,
+                "align": HALIGN_IN.get(pos.get("horzAlign", "LEFT"), "left") if floating else None}
 
     def image(self, pic):
         img = next(iter(desc(pic, "img")), None)
@@ -656,9 +731,23 @@ class Reader:
         dim = first(pic, "imgDim")
         nw = int(dim.get("dimwidth", "0")) // PX if dim is not None else 0
         nh = int(dim.get("dimheight", "0")) // PX if dim is not None else 0
-        return {"type": "image", "src": self.ix.oidx[id(pic)],
-                "bin": img.get("binaryItemIDRef") if img is not None else None,
-                "w": w, "h": h, "nw": nw or w, "nh": nh or h}
+        flip, pos = first(pic, "flip"), first(pic, "pos")
+        inline = pos is None or pos.get("treatAsChar", "1") == "1"
+        wrap = "inline" if inline else WRAP_IN.get(pic.get("textWrap", "TOP_AND_BOTTOM"), "block")
+        out = {"type": "image", "src": self.ix.oidx[id(pic)],
+               "bin": img.get("binaryItemIDRef") if img is not None else None,
+               "w": w, "h": h, "nw": nw or w, "nh": nh or h,
+               "effect": EFFECTS.get(img.get("effect", "REAL_PIC") if img is not None else "REAL_PIC", "real"),
+               "bright": _clamp_int(img.get("bright") if img is not None else 0, -100, 100),
+               "contrast": _clamp_int(img.get("contrast") if img is not None else 0, -100, 100),
+               "flipH": flip is not None and flip.get("horizontal") == "1",
+               "flipV": flip is not None and flip.get("vertical") == "1",
+               "wrap": wrap}
+        if not inline:
+            out["halign"] = HALIGN_IN.get(pos.get("horzAlign", "LEFT"), "left")
+            out["x"] = _clamp_int(int(pos.get("horzOffset", "0") or 0) / PX, -5000, 5000)
+            out["y"] = _clamp_int(int(pos.get("vertOffset", "0") or 0) / PX, -5000, 5000)
+        return out
 
 
 MM = 7200 / 25.4  # HWPUNIT per mm
@@ -841,7 +930,8 @@ class Writer:
     def para(self, b, objs):
         src = b.get("src")
         has_text = any(str(r.get("t") or "").strip() for r in b.get("runs") or [] if isinstance(r, dict))
-        img_align = next((o.get("align") for o in objs if o.get("type") == "image" and o.get("align")), None)
+        img_align = next((o.get("align") for o in objs if o.get("align")
+                          and (o.get("type") == "table" or o.get("wrap", "inline") == "inline")), None)
         align = img_align if (img_align and not has_text) else b.get("align")
 
         if self._valid_p(src) and src not in self.claimed_p:
@@ -1056,17 +1146,27 @@ class Writer:
         cells = [c for r in rows for c in r]
         for tc, cell in zip(tcs, cells):
             bf = tc.get("borderFillIDRef")
-            bg = norm_color(cell.get("bg"), "") if cell.get("bg") else ""
-            if bg != self.hdr.bf_fill(bf):
-                tc.set("borderFillIDRef", self.hdr.bf_with_fill(bf, bg))
+            nbf = self.hdr.bf_with(bf, cell.get("bg") or "", cell.get("bd"))
+            if nbf != bf:
+                tc.set("borderFillIDRef", nbf)
             sl = first(tc, "subList")
             if sl is None:
                 continue
+            if cell.get("va") in VALIGN_OUT:
+                sl.set("vertAlign", VALIGN_OUT[cell["va"]])
             for p in children(sl, "p"):
                 sl.remove(p)
             for p in self.container(cell.get("paras")) or [self.empty_para()]:
                 sl.append(p)
+        self._table_align(el, m)
         return el
+
+    @staticmethod
+    def _table_align(tbl, m):
+        pos = first(tbl, "pos")
+        if pos is not None and pos.get("treatAsChar") == "0" and m.get("align") in HALIGN_OUT:
+            pos.set("horzAlign", HALIGN_OUT[m["align"]])
+            pos.set("horzOffset", "0")
 
     def new_table(self, m, template=None):
         ns = self.ns
@@ -1127,12 +1227,11 @@ class Writer:
                 if rr != r:
                     continue
                 bf = cell.get("bf") if cell.get("bf") in self.hdr.bf else cell_bf
-                if cell.get("bg") or self.hdr.bf_fill(bf):
-                    bf = self.hdr.bf_with_fill(bf, cell.get("bg") or "")
+                bf = self.hdr.bf_with(bf, cell.get("bg") or "", cell.get("bd"))
                 tc = sub(tr, ns, "tc", name="", header="0", hasMargin="0", protect="0", editable="0",
                          dirty="0", borderFillIDRef=bf)
                 sl = sub(tc, ns, "subList", id="", textDirection="HORIZONTAL", lineWrap="BREAK",
-                         vertAlign="CENTER", linkListIDRef="0", linkListNextIDRef="0", textWidth="0",
+                         vertAlign=VALIGN_OUT.get(cell.get("va"), "CENTER"), linkListIDRef="0", linkListNextIDRef="0", textWidth="0",
                          textHeight="0", hasTextRef="0", hasNumRef="0")
                 for p in self.container(cell.get("paras")) or [self.empty_para()]:
                     sl.append(p)
@@ -1140,6 +1239,7 @@ class Writer:
                 sub(tc, ns, "cellSpan", colSpan=cs, rowSpan=rs)
                 sub(tc, ns, "cellSz", width=sum(colw[c:c + cs]), height=sum(rowh[r:r + rs]))
                 sub(tc, ns, "cellMargin", left="510", right="510", top="141", bottom="141")
+        self._table_align(tbl, m)
         return tbl
 
     @staticmethod
@@ -1179,7 +1279,50 @@ class Writer:
         W = self._px(m.get("w"), 100) * PX
         H = self._px(m.get("h"), 100) * PX
         self._set_pic_size(el, W, H)
+        self._pic_props(el, m)
         return el
+
+    def _pic_props(self, pic, m):
+        """효과·밝기·대비·뒤집기·배치(글자처럼/자리 차지/어울림/글 뒤로/글 앞으로)."""
+        ns = ns_of(pic)
+        img = next(iter(desc(pic, "img")), None)
+        if img is not None:
+            eff = {v: k for k, v in EFFECTS.items()}.get(m.get("effect"), "REAL_PIC")
+            img.set("effect", eff)
+            img.set("bright", str(_clamp_int(m.get("bright"), -100, 100)))
+            img.set("contrast", str(_clamp_int(m.get("contrast"), -100, 100)))
+        flip = first(pic, "flip")
+        if flip is not None:
+            flip.set("horizontal", "1" if m.get("flipH") else "0")
+            flip.set("vertical", "1" if m.get("flipV") else "0")
+        pos = first(pic, "pos")
+        if pos is None:
+            return
+        wrap = m.get("wrap") or "inline"
+        if wrap == "inline":
+            pos.set("treatAsChar", "1")
+            pic.set("textWrap", "TOP_AND_BOTTOM")
+            return
+        pos.set("treatAsChar", "0")
+        pos.set("vertRelTo", "PARA")
+        pos.set("horzRelTo", "COLUMN")
+        pos.set("vertAlign", "TOP")
+        pos.set("flowWithText", "1")
+        x = _clamp_int(m.get("x"), -5000, 5000) * PX
+        y = _clamp_int(m.get("y"), -5000, 5000) * PX
+        if wrap in ("behind", "front"):
+            pic.set("textWrap", "BEHIND_TEXT" if wrap == "behind" else "IN_FRONT_OF_TEXT")
+            pos.set("allowOverlap", "1")
+            pos.set("horzAlign", "LEFT")
+            pos.set("horzOffset", str(max(x, 0)))
+            pos.set("vertOffset", str(y))
+        else:
+            pic.set("textWrap", "SQUARE" if wrap == "square" else "TOP_AND_BOTTOM")
+            pos.set("allowOverlap", "0")
+            pos.set("horzAlign", HALIGN_OUT.get(m.get("align"), "LEFT") if wrap == "block"
+                    else ("RIGHT" if m.get("align") == "right" else "LEFT"))
+            pos.set("horzOffset", "0")
+            pos.set("vertOffset", "0")
 
     def add_bin(self, data, mime):
         ext = IMG_TYPES[mime]
@@ -1236,6 +1379,7 @@ class Writer:
             holdAnchorAndSO="0", vertRelTo="PARA", horzRelTo="COLUMN", vertAlign="TOP", horzAlign="LEFT",
             vertOffset="0", horzOffset="0")
         sub(pic, ns, "outMargin", left="0", right="0", top="0", bottom="0")
+        self._pic_props(pic, m)
         return pic
 
 
