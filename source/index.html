@@ -413,7 +413,10 @@ let foreColor = '#e03131', hiColor = '#ffe066', cellColor = '#d0ebff';
 
 // ============================================================ 공통
 function setStatus(t) { $('#status').textContent = t; }
-function markDirty() { const was = dirty; dirty = true; setStatus('수정됨'); scheduleCount(); schedulePaginate(); if (!was) syncTitle(); }
+function markDirty(kind) {
+  const was = dirty; dirty = true; setStatus('수정됨'); scheduleCount(); schedulePaginate(); if (!was) syncTitle();
+  if (typeof histSchedule === 'function') histSchedule(kind === 'typing');
+}
 window.addEventListener('beforeunload', e => { if (dirty && !IS_APP) { e.preventDefault(); e.returnValue = ''; } });
 const pages = () => $$('#doc .page');
 const inEditor = n => !!(n && (n.nodeType === 1 ? n : n.parentElement)?.closest('.page'));
@@ -495,7 +498,7 @@ function load(v, keepScroll = false) {
   fillFonts();
   render();
   if (keepScroll) $('#scroll').scrollTop = y;
-  scheduleCount(); syncTitle(); checkFonts();
+  scheduleCount(); syncTitle(); checkFonts(); histReset();
 }
 
 // ============================================================ 그리기 (모델 -> DOM)
@@ -2255,7 +2258,13 @@ document.addEventListener('keydown', e => {
     }
   }
 });
-document.addEventListener('input', e => { if (inEditor(e.target)) { markDirty(); if (!e.isComposing) schedulePaginate(true); } });
+document.addEventListener('input', e => {
+  if (!inEditor(e.target)) return;
+  // 글자 입력·지우기는 묶어서, 굵게 같은 서식 변경은 한 단계로 기록
+  const typing = /^(insert(Text|CompositionText|ReplacementText|LineBreak|Paragraph)?|delete)/.test(e.inputType || 'insertText');
+  markDirty(typing ? 'typing' : 'op');
+  if (!e.isComposing) schedulePaginate(true);
+});
 document.addEventListener('paste', e => {
   if (!inEditor(e.target)) return;
   const item = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith('image/'));
@@ -2348,6 +2357,7 @@ $('#fontDlgOpen').onclick = () => {
 function hwpNotice(v) {
   if (!v?.fromHwp) return;
   dirty = true; syncTitle();   // 아직 HWPX로 저장되지 않은 상태
+  histSaved = -1;              // 처음 상태로 되돌려도 '수정됨'으로 남는다
   const sk = Object.entries(v.skipped || {}).map(([k, n]) => `${k} ${n}개`).join(', ');
   setStatus('구형 .hwp를 HWPX로 바꿔 열었습니다 – 저장하면 새 .hwpx 파일로 저장됩니다');
   alert('구형 한글 문서(.hwp)를 HWPX로 바꿔서 열었습니다.\n\n'
@@ -2373,6 +2383,100 @@ if (IS_APP) {
     else if (v) { $('#fname').value = v.name; load(v); setStatus('열림: ' + v.path); hwpNotice(v); }
   });
 }
+
+// ============================================================ 실행 취소 / 다시 실행
+// 브라우저 기본 실행 취소는 직접 친 글자만 기억하고, 쪽 나누기·표·그림·서식 작업처럼 스크립트가 바꾼 내용은
+// 되돌리지 못한다. 그래서 바뀔 때마다 문서 상태(쪽 나누기 전 모양)를 기록해 두고 그 기록으로 되돌린다.
+const HIST_MAX = 200;
+let hist = [], histIdx = -1, histSaved = 0, histTimer = 0, histRestoring = false;
+const imgPool = new Map(), imgRev = new Map();   // 같은 그림 데이터는 한 번만 보관
+function internImgs(html) {
+  return html.replace(/src="(data:[^"]+)"/g, (m, d) => {
+    let k = imgPool.get(d);
+    if (!k) { k = 'hwpx-img:' + imgPool.size; imgPool.set(d, k); imgRev.set(k, d); }
+    return `src="${k}"`;
+  });
+}
+function externImgs(html) { return html.replace(/src="(hwpx-img:\d+)"/g, (m, k) => `src="${imgRev.get(k) || ''}"`); }
+function caretOffset() {
+  const s = getSelection(); if (!s.rangeCount || !inEditor(s.anchorNode)) return null;
+  const pg = (s.anchorNode.nodeType === 1 ? s.anchorNode : s.anchorNode.parentElement).closest('.page');
+  const r = document.createRange(); r.setStart(pg, 0); r.setEnd(s.anchorNode, s.anchorOffset);
+  return { pi: pages().indexOf(pg), n: r.toString().length };
+}
+function restoreCaretOffset(c) {
+  const pg = pages()[c?.pi]; if (!pg) return;
+  let left = c.n, last = null; const w = document.createTreeWalker(pg, NodeFilter.SHOW_TEXT); let n;
+  while ((n = w.nextNode())) { if (left <= n.data.length) { getSelection().collapse(n, left); savedRange = getSelection().getRangeAt(0).cloneRange(); return; } left -= n.data.length; last = n; }
+  if (last) { getSelection().collapse(last, last.data.length); savedRange = getSelection().getRangeAt(0).cloneRange(); }
+}
+function snapshot() {
+  return {
+    pages: pages().map(pg => {
+      const c = pg.cloneNode(true); unpaginateRoot(c);
+      $$('.sel, .csel, .cur, .colres', c).forEach(e => e.classList.remove('sel', 'csel', 'cur', 'colres'));
+      return internImgs(c.innerHTML);
+    }),
+    setups: JSON.stringify(doc.sections.map(s => [s.setup, !!s.setupChanged])),
+    caret: caretOffset(),
+  };
+}
+const sameState = (a, b) => a && b && a.setups === b.setups && a.pages.length === b.pages.length && a.pages.every((h, i) => h === b.pages[i]);
+function histReset() { clearTimeout(histTimer); histTimer = 0; hist = doc ? [snapshot()] : []; histIdx = hist.length - 1; histSaved = histIdx; updateUndoButtons(); }
+function histCommit() {
+  clearTimeout(histTimer); histTimer = 0;
+  if (histRestoring || !doc || !hist.length) return;
+  const s = snapshot();
+  if (sameState(hist[histIdx], s)) { hist[histIdx].caret = s.caret; return; }
+  hist = hist.slice(0, histIdx + 1); hist.push(s);
+  if (hist.length > HIST_MAX) { hist.shift(); histSaved--; }
+  histIdx = hist.length - 1; updateUndoButtons();
+}
+// 글자를 칠 때는 잠깐 멈출 때까지 한 묶음으로, 그 밖의 작업은 작업이 끝나자마자 기록
+function histSchedule(typing) {
+  if (histRestoring || !doc) return;
+  clearTimeout(histTimer); histTimer = setTimeout(histCommit, typing ? 700 : 0);
+}
+function histRestore(i) {
+  const s = hist[i]; if (!s) return;
+  histRestoring = true;
+  try {
+    selectObj(null); if (typeof clearCellSel === 'function') clearCellSel();
+    pages().forEach((pg, k) => { pg.innerHTML = externImgs(s.pages[k] || ''); });
+    JSON.parse(s.setups).forEach(([st, ch], k) => { if (doc.sections[k]) { doc.sections[k].setup = st; doc.sections[k].setupChanged = ch; } });
+    $$('#doc .sheet').forEach((sh, k) => applyGeometry(sh, doc.sections[k].setup));
+    paginateAll();
+    histIdx = i;
+    const c = (hist[i + 1] && hist[i + 1].caret) || s.caret;   // 되돌린 변경이 있던 자리 근처로 커서
+    if (c) { restoreCaretOffset(c); caretIntoView(); }
+  } finally { histRestoring = false; }
+  dirty = histIdx !== histSaved;
+  setStatus(dirty ? '수정됨' : '저장한 상태로 돌아왔습니다'); syncTitle(); scheduleCount(); updateToolbar(); updateUndoButtons();
+}
+function undo() { if (!doc || composing) return; if (histTimer) histCommit(); if (histIdx > 0) histRestore(histIdx - 1); }
+function redo() { if (!doc || composing) return; if (histTimer) histCommit(); if (histIdx < hist.length - 1) histRestore(histIdx + 1); }
+function updateUndoButtons() {
+  const u = $('[data-cmd="undo"]'), r = $('[data-cmd="redo"]');
+  if (u) u.disabled = !(histIdx > 0 || histTimer);
+  if (r) r.disabled = !(histIdx < hist.length - 1);
+}
+$('[data-cmd="undo"]').onclick = undo;
+$('[data-cmd="redo"]').onclick = redo;
+document.addEventListener('keydown', e => {
+  const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
+  if (!mod || !doc || e.target.closest?.('input, textarea, select, dialog')) return;
+  if (k === 'z' && !e.shiftKey) { e.preventDefault(); e.stopImmediatePropagation(); undo(); }
+  else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); e.stopImmediatePropagation(); redo(); }
+}, true);
+// 다른 작업을 시작하기 직전(툴바·표·그림을 누르거나 단축키)에는 기다리던 글자 기록을 먼저 확정한다
+document.addEventListener('mousedown', () => { if (histTimer) histCommit(); }, true);
+document.addEventListener('keydown', e => { if (histTimer && (e.ctrlKey || e.metaKey || e.altKey || e.key === 'Tab' || e.key === 'Enter')) histCommit(); }, true);
+// 마우스 오른쪽 메뉴 등에서 오는 브라우저 기본 실행 취소도 이쪽으로
+document.addEventListener('beforeinput', e => {
+  if (!inEditor(e.target)) return;
+  if (e.inputType === 'historyUndo') { e.preventDefault(); undo(); }
+  else if (e.inputType === 'historyRedo') { e.preventDefault(); redo(); }
+});
 
 // ============================================================ 팝업
 function showPop(p) { hidePops(); p.classList.add('show'); }
