@@ -194,12 +194,25 @@ def section_names(names):
 
 
 class Package:
+    from_hwp = False   # 구형 .hwp에서 바꾼 문서인지
+    skipped = None
+
     def __init__(self, entries):
         self.infos = [i for i, _ in entries]
         self.files = {i.filename: b for i, b in entries}
 
     @classmethod
     def from_bytes(cls, data):
+        if data[:8] == b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1":   # OLE 복합 문서 = 구형 .hwp (HWP 5.x)
+            if b"HWP Document File" not in data[:1 << 20] and b"FileHeader" not in data[:1 << 20].replace(b"\x00", b""):
+                raise ValueError("HWPX 문서가 아닙니다 (Word 같은 다른 프로그램의 구형 문서 형식입니다).")
+            import hwp5
+            pkg, skipped = hwp5.hwp_to_hwpx(data)
+            pkg.from_hwp = True
+            pkg.skipped = skipped
+            return pkg
+        if data[:4] != b"PK\x03\x04":
+            raise ValueError("HWPX 문서가 아닙니다. 파일이 손상되었거나 다른 형식의 파일입니다.")
         zf = zipfile.ZipFile(io.BytesIO(data))
         entries = [(i, zf.read(i.filename)) for i in zf.infolist() if not i.is_dir()]
         pkg = cls(entries)

@@ -7,6 +7,7 @@ HWPX 편집기 - 소스 폴더
   app.py           데스크톱 앱 실행부 (창, 열기/저장/PDF 대화상자, 파일 연결)
   server.py        내장 웹 서버 (화면과 문서 처리 사이를 이어 줌, PDF 변환)
   hwpx_model.py    HWPX 읽기/쓰기 (글자/문단 모양, 표, 그림, 쪽 설정)
+  hwp5.py          구형 .hwp(HWP 5.x) 읽어서 HWPX로 바꾸기
   blank.py         새 빈 문서 틀
   index.html       편집 화면 (툴바, 편집기)
   app.ico          앱 아이콘 (make_icon.py로 다시 그릴 수 있음)

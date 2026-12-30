@@ -20,6 +20,7 @@ from hwpx_model import Package
 
 APP_NAME = "HWPX 편집기"
 HWPX_TYPES = ("HWPX 문서 (*.hwpx)", "모든 파일 (*.*)")
+OPEN_TYPES = ("한글 문서 (*.hwpx;*.hwp)", "HWPX 문서 (*.hwpx)", "구형 한글 문서 (*.hwp)", "모든 파일 (*.*)")
 PDF_TYPES = ("PDF 문서 (*.pdf)",)
 
 
@@ -40,9 +41,13 @@ class Api:
     # ---------------------------------------------------------------- 내부
     def _register(self, path):
         pkg = Package.from_bytes(Path(path).read_bytes())
-        name = os.path.basename(path)
+        name = server.hwpx_name(os.path.basename(path))
         doc_id = server.register(name, pkg)
-        server.DOCS[doc_id]["path"] = str(path)
+        if pkg.from_hwp:
+            # 구형 .hwp에서 바꾼 문서: 원본을 덮어쓰지 않도록 경로를 비워 두어, 처음 저장할 때 새 이름을 묻는다
+            server.DOCS[doc_id].update(from_hwp=True, skipped=pkg.skipped, start_dir=os.path.dirname(str(path)))
+        else:
+            server.DOCS[doc_id]["path"] = str(path)
         view = server.view_of(doc_id, server.DOCS[doc_id])
         view["path"] = str(path)
         return view
@@ -58,7 +63,7 @@ class Api:
     def startup_view(self):
         """명령줄로 받은 파일(더블클릭으로 연 .hwpx)이 있으면 열어 준다."""
         path, self._start_file = self._start_file, None
-        if path and os.path.isfile(path):
+        if path and os.path.isfile(path) and path.lower().endswith((".hwpx", ".hwp")):
             try:
                 return self._register(path)
             except Exception as e:  # noqa: BLE001
@@ -66,7 +71,7 @@ class Api:
         return None
 
     def open_dialog(self):
-        path = self._dialog(webview.FileDialog.OPEN, HWPX_TYPES)
+        path = self._dialog(webview.FileDialog.OPEN, OPEN_TYPES)
         if not path:
             return None
         try:
@@ -82,7 +87,7 @@ class Api:
             return {"error": "문서를 찾을 수 없습니다."}
         path = doc.get("path")
         if save_as or not path:
-            start_dir = os.path.dirname(path) if path else str(Path.home() / "Documents")
+            start_dir = os.path.dirname(path) if path else (doc.get("start_dir") or str(Path.home() / "Documents"))
             path = self._dialog(webview.FileDialog.SAVE, HWPX_TYPES, server.hwpx_name(name), start_dir)
             if not path:
                 return None
@@ -124,6 +129,14 @@ class Api:
         finally:
             server.PDF_SRC.pop(key, None)
         return {"path": path}
+
+    def open_url(self, url):
+        """기본 브라우저로 열기 (안내용 한컴 다운로드 페이지만 허용)."""
+        if isinstance(url, str) and url.startswith("https://www.hancom.com/"):
+            import webbrowser
+            webbrowser.open(url)
+            return True
+        return False
 
     def show_in_folder(self, path):
         if path and os.path.exists(path):
@@ -198,7 +211,7 @@ def main():
     httpd = ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
     port = httpd.server_address[1]
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
-    start_file = next((a for a in sys.argv[1:] if a.lower().endswith(".hwpx")), None)
+    start_file = next((a for a in sys.argv[1:] if a.lower().endswith((".hwpx", ".hwp"))), None)
     open_window(port, start_file)
     data_dir = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "HWPXEditor"
     webview.start(gui="edgechromium", private_mode=False, storage_path=str(data_dir),

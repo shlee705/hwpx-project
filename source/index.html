@@ -114,6 +114,13 @@
   dialog textarea { font: inherit; width: 100%; border: 1px solid var(--line); border-radius: 5px; padding: 6px; resize: vertical; min-height: 44px; }
   dialog .foot { display: flex; justify-content: flex-end; gap: 6px; padding: 10px 16px; border-top: 1px solid #eef0f3; }
   dialog .hint { color: var(--muted); font-size: 12px; }
+  #fontNote { flex: none; display: flex; align-items: center; gap: 8px; padding: 6px 14px; background: #fff8db;
+              border-bottom: 1px solid #f0d77a; color: #5c4a00; font-size: 13px; }
+  #fontNote[hidden] { display: none; }
+  #fontNote span { flex: 1; }
+  #fontDlg ol { margin: 6px 0 0 18px; padding: 0; line-height: 1.7; }
+  #fontDlg .body { display: block; max-width: 560px; }
+  #fontDlg p { margin: 0 0 8px; line-height: 1.6; }
   #findBox { position: fixed; right: 18px; top: 120px; z-index: 40; background: #fff; border: 1px solid var(--line); border-radius: 8px;
              box-shadow: 0 6px 24px rgba(0,0,0,.15); padding: 10px; display: none; width: 330px; }
   #findBox.show { display: block; }
@@ -128,7 +135,7 @@
     <span class="brand">HWPX 편집기</span>
     <button class="btn" id="bNew">새 문서</button>
     <button class="btn" id="bOpen" title="열기 (Ctrl+O)">열기</button>
-    <input type="file" id="file" accept=".hwpx" hidden>
+    <input type="file" id="file" accept=".hwpx,.hwp" hidden>
     <button class="btn primary" id="bSave" title="HWPX로 저장 (Ctrl+S)" disabled>저장</button>
     <button class="btn" id="bSaveAs" title="다른 이름으로 저장 (Ctrl+Shift+S)" disabled>다른 이름으로</button>
     <button class="btn" id="bPdf" title="PDF로 저장" disabled>PDF로 저장</button>
@@ -249,6 +256,11 @@
     <button class="tb" data-i="del">그림 지우기</button>
   </div>
 </div>
+<div id="fontNote" hidden>
+  <span id="fontNoteText"></span>
+  <button class="btn" id="fontNoteHow">설치 방법</button>
+  <button class="tb" id="fontNoteClose" title="닫기">✕</button>
+</div>
 <div id="scroll">
   <div class="welcome" id="welcome">
     <strong>HWPX 문서를 열거나 새로 만드세요</strong>
@@ -295,6 +307,26 @@
     <div class="hint full">단위: pt (1pt ≈ 0.35mm). 선택한 모든 문단에 적용됩니다.</div>
   </div>
   <div class="foot"><button class="btn" data-close>취소</button><button class="btn primary" id="paraOk">적용</button></div>
+</dialog>
+
+<!-- 글꼴 설치 안내 -->
+<dialog id="fontDlg">
+  <h3>함초롬체 설치 방법</h3>
+  <div class="body">
+    <p id="fontDlgMissing"></p>
+    <p>함초롬체는 한글과컴퓨터가 무료로 배포하는 글꼴입니다. 개인·기업 모두 무료로 쓸 수 있습니다.</p>
+    <p><b>받는 곳:</b> 한컴 다운로드 센터 → 왼쪽 <b>글꼴</b> → <b>글꼴 함초롬체</b> → 다운로드</p>
+    <p><b>설치 방법</b> (한컴 안내 기준)</p>
+    <ol>
+      <li>예전 함초롬체가 있다면 <code>C:\Windows\Fonts</code>에서 함초롬바탕·함초롬돋움을 먼저 지웁니다.<br>
+          (함초롬돋움 확장, 함초롬바탕 확장, 함초롬바탕 확장B는 지우지 마세요.)</li>
+      <li>받은 파일의 압축을 풉니다.</li>
+      <li>글꼴 파일을 <code>C:\Windows\Fonts</code> 폴더에 붙여 넣습니다.<br>(또는 글꼴 파일을 오른쪽 클릭 → <b>모든 사용자용으로 설치</b>)</li>
+      <li>이 편집기를 다시 실행합니다.</li>
+    </ol>
+    <p class="hint" style="margin-top:10px">설치하지 않아도 편집과 저장은 됩니다. 화면과 PDF만 비슷한 글꼴(바탕, 맑은 고딕)로 보이고, 저장한 HWPX에는 원래 글꼴 이름이 남습니다.</p>
+  </div>
+  <div class="foot"><button class="btn" data-close>닫기</button><button class="btn primary" id="fontDlgOpen">다운로드 페이지 열기</button></div>
 </dialog>
 
 <!-- 글자 모양 -->
@@ -400,6 +432,7 @@ async function openAny() {
   if (!v) return;
   if (v.error) { alert(v.error); return; }
   $('#fname').value = v.name; load(v); setStatus('열림: ' + v.path);
+  hwpNotice(v);
 }
 $('#file').onchange = e => { if (e.target.files[0]) openFile(e.target.files[0]); e.target.value = ''; };
 document.addEventListener('dragover', e => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); $('#welcome').classList.add('over'); } });
@@ -421,15 +454,13 @@ async function api(url, body, isJson = true) {
 
 async function openFile(file) {
   if (dirty && !confirm('저장하지 않은 변경이 있습니다. 다른 파일을 열까요?')) return;
-  if (!/\.hwpx$/i.test(file.name)) {
-    alert(/\.hwp$/i.test(file.name) ? '.hwp(구형) 파일은 열 수 없습니다. 한글에서 HWPX로 저장한 뒤 열어 주세요.' : '.hwpx 파일만 열 수 있습니다.');
-    return;
-  }
+  if (!/\.hwpx?$/i.test(file.name)) { alert('.hwpx 또는 .hwp 파일만 열 수 있습니다.'); return; }
   setStatus('여는 중…');
   try {
     const v = await api('/api/open?name=' + encodeURIComponent(file.name), file, false);
-    $('#fname').value = file.name;
+    $('#fname').value = v.name;
     load(v); setStatus('열림: ' + file.name);
+    hwpNotice(v);
   } catch (err) { setStatus(''); alert('열기 실패: ' + err.message); }
 }
 
@@ -452,7 +483,7 @@ function load(v, keepScroll = false) {
   fillFonts();
   render();
   if (keepScroll) $('#scroll').scrollTop = y;
-  scheduleCount(); syncTitle();
+  scheduleCount(); syncTitle(); checkFonts();
 }
 
 // ============================================================ 그리기 (모델 -> DOM)
@@ -494,11 +525,22 @@ function renderBlocks(blocks, box) {
 function paraBox(p, b) {
   p.style.textAlign = b.align || 'left';
   if (b.ls) p.style.lineHeight = b.ls / 100;
-  if (b.ml) p.style.marginLeft = b.ml + 'pt';
+  setIndent(p, b.ml || 0, b.ti || 0);
   if (b.mr) p.style.marginRight = b.mr + 'pt';
-  if (b.ti) p.style.textIndent = b.ti + 'pt';
   if (b.sb) p.style.marginTop = b.sb + 'pt';
   if (b.sa) p.style.marginBottom = b.sa + 'pt';
+}
+
+// 한글의 들여쓰기(+)는 첫 줄만 안으로, 내어쓰기(−)는 첫 줄은 그대로 두고 둘째 줄부터 안으로 들어간다.
+// CSS로는 내어쓰기일 때 왼쪽 여백을 |내어쓰기|만큼 더 주고 첫 줄을 그만큼 당겨서 같은 모양을 만든다.
+function setIndent(p, ml, ti) {
+  const left = ml + (ti < 0 ? -ti : 0);
+  p.style.marginLeft = left ? left + 'pt' : '';
+  p.style.textIndent = ti ? ti + 'pt' : '';
+}
+function getIndent(p) {
+  const ti = ptOf(p.style.textIndent), left = ptOf(p.style.marginLeft);
+  return { ml: Math.round((left + (ti < 0 ? ti : 0)) * 2) / 2, ti };
 }
 
 function renderPara(b) {
@@ -1001,7 +1043,7 @@ function serPara(p) {
   const align = ta === 'center' ? 'center' : (ta === 'right' || ta === 'end') ? 'right' : ta === 'justify' ? 'justify' : 'left';
   const lh = parseFloat(p.style.lineHeight);
   const b = { type: 'p', src: p.dataset.src != null ? +p.dataset.src : null, align, ls: lh ? Math.round(lh * 100) : null,
-              ml: ptOf(p.style.marginLeft), mr: ptOf(p.style.marginRight), ti: ptOf(p.style.textIndent),
+              ml: getIndent(p).ml, mr: ptOf(p.style.marginRight), ti: getIndent(p).ti,
               sb: ptOf(p.style.marginTop), sa: ptOf(p.style.marginBottom), pb: false, runs };
   if (p.dataset.tpl != null) b.tpl = +p.dataset.tpl;
   return b;
@@ -1268,7 +1310,7 @@ $('#lsSel').onchange = e => {
   markDirty(); updateToolbar();
 };
 function shiftIndent(d) {
-  selectedParas().forEach(p => { const v = Math.max(0, ptOf(p.style.marginLeft) + d); p.style.marginLeft = v ? v + 'pt' : ''; });
+  selectedParas().forEach(p => { const g = getIndent(p); setIndent(p, Math.max(0, g.ml + d), g.ti); });
   markDirty();
 }
 $('#bIndent').onclick = () => shiftIndent(10);
@@ -1310,8 +1352,8 @@ $('#bNumber').onclick = () => toggleList('number');
 $('#bPara').onclick = () => {
   if (!doc) return;
   const p = selectedParas()[0]; if (!p) return;
-  const ti = ptOf(p.style.textIndent);
-  $('#pML').value = ptOf(p.style.marginLeft); $('#pMR').value = ptOf(p.style.marginRight);
+  const { ml, ti } = getIndent(p);
+  $('#pML').value = ml; $('#pMR').value = ptOf(p.style.marginRight);
   $('#pTIk').value = ti > 0 ? '1' : ti < 0 ? '-1' : '0'; $('#pTI').value = Math.abs(ti);
   $('#pSB').value = ptOf(p.style.marginTop); $('#pSA').value = ptOf(p.style.marginBottom);
   $('#pLS').value = p.style.lineHeight ? Math.round(parseFloat(p.style.lineHeight) * 100) : 160;
@@ -1322,7 +1364,7 @@ $('#paraOk').onclick = () => {
   const num = id => parseFloat($(id).value) || 0, set = (p, k, v) => p.style[k] = v ? v + 'pt' : '';
   const ti = num('#pTI') * +$('#pTIk').value;
   for (const p of selectedParas()) {
-    set(p, 'marginLeft', num('#pML')); set(p, 'marginRight', num('#pMR')); set(p, 'textIndent', ti);
+    setIndent(p, num('#pML'), ti); set(p, 'marginRight', num('#pMR'));
     set(p, 'marginTop', num('#pSB')); set(p, 'marginBottom', num('#pSA'));
     const ls = num('#pLS'); if (ls) p.style.lineHeight = ls / 100;
     p.style.textAlign = $('#pAL').value;
@@ -2039,6 +2081,64 @@ function updateCounts() {
 }
 $('#zoom').onchange = e => { const z = +e.target.value / 100; $('#doc').style.zoom = z; schedulePaginate(); if (selObj?.classList.contains('img')) positionHandle(selObj); };
 
+// ============================================================ 글꼴 확인
+// 문서에 쓰인 글꼴이 이 PC에 실제로 깔려 있는지 확인 (FontFace의 local()은 깔린 글꼴만 불러온다)
+const FONT_ALIASES = { '함초롬바탕': ['함초롬바탕', 'HCR Batang', 'HCRBatang'], '함초롬돋움': ['함초롬돋움', 'HCR Dotum', 'HCRDotum'] };
+const HANCOM_FONT_URL = 'https://www.hancom.com/support/downloadCenter/download';
+const fontAvail = new Map();
+async function hasLocalFont(name) {
+  if (fontAvail.has(name)) return fontAvail.get(name);
+  const names = FONT_ALIASES[name] || [name];
+  let ok = false;
+  try {
+    const f = new FontFace('probe-' + Math.random().toString(36).slice(2), names.map(n => `local("${n.replace(/"/g, '')}")`).join(', '));
+    await f.load(); ok = true;
+  } catch (_) { ok = false; }
+  fontAvail.set(name, ok); return ok;
+}
+function usedFonts() {
+  const set = new Set([doc.default.font]);
+  const walk = blocks => { for (const b of blocks) {
+    if (b.type === 'p') { if (b.base?.font) set.add(b.base.font); (b.runs || []).forEach(r => r.st?.font && set.add(r.st.font)); }
+    if (b.type === 'table') b.rows.forEach(r => r.forEach(c => walk(c.paras)));
+  } };
+  doc.sections.forEach(s => walk(s.blocks));
+  set.delete(''); set.delete(undefined);
+  return [...set];
+}
+let fontNoteClosed = false;
+async function checkFonts() {
+  if (!doc || fontNoteClosed) return;
+  const missing = [];
+  for (const f of usedFonts()) if (!(await hasLocalFont(f))) missing.push(f);
+  const hcr = missing.filter(f => f.startsWith('함초롬'));
+  const note = $('#fontNote');
+  if (!missing.length) { note.hidden = true; return; }
+  $('#fontNoteText').textContent = `이 PC에 없는 글꼴: ${missing.join(', ')} — 비슷한 글꼴로 대신 보입니다. 저장한 파일에는 영향이 없습니다.`;
+  $('#fontNoteHow').hidden = !hcr.length;
+  $('#fontDlgMissing').textContent = `이 문서는 ${hcr.join(', ')} 글꼴을 쓰는데, 이 PC에는 설치되어 있지 않습니다.`;
+  note.hidden = false;
+}
+$('#fontNoteClose').onclick = () => { fontNoteClosed = true; $('#fontNote').hidden = true; };
+$('#fontNoteHow').onclick = () => $('#fontDlg').showModal();
+$('#fontDlgOpen').onclick = () => {
+  if (IS_APP && appApi()?.open_url) appApi().open_url(HANCOM_FONT_URL);
+  else window.open(HANCOM_FONT_URL, '_blank', 'noopener');
+};
+
+// 구형 .hwp에서 바꿔 연 문서 안내
+function hwpNotice(v) {
+  if (!v?.fromHwp) return;
+  dirty = true; syncTitle();   // 아직 HWPX로 저장되지 않은 상태
+  const sk = Object.entries(v.skipped || {}).map(([k, n]) => `${k} ${n}개`).join(', ');
+  setStatus('구형 .hwp를 HWPX로 바꿔 열었습니다 – 저장하면 새 .hwpx 파일로 저장됩니다');
+  alert('구형 한글 문서(.hwp)를 HWPX로 바꿔서 열었습니다.\n\n'
+    + '· 글자·문단 모양, 표, 그림, 쪽 설정, 머리말·꼬리말을 옮겼습니다.\n'
+    + (sk ? `· 옮기지 못한 개체: ${sk}\n` : '')
+    + '· 원본 .hwp 파일은 그대로 두고, 저장하면 새 .hwpx 파일로 저장됩니다.\n'
+    + '· 원본과 모양이 조금 다를 수 있으니 확인해 주세요.');
+}
+
 // ============================================================ 데스크톱 앱
 $('#fname').addEventListener('change', syncTitle);
 if (IS_APP) {
@@ -2052,7 +2152,7 @@ if (IS_APP) {
   window.addEventListener('pywebviewready', async () => {
     const v = await appApi().startup_view();
     if (v?.error) alert(v.error);
-    else if (v) { $('#fname').value = v.name; load(v); setStatus('열림: ' + v.path); }
+    else if (v) { $('#fname').value = v.name; load(v); setStatus('열림: ' + v.path); hwpNotice(v); }
   });
 }
 

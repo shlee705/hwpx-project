@@ -72,6 +72,8 @@ def cleanup_docs():
 
 def hwpx_name(name):
     name = (name or "새 문서").strip().replace("/", "_").replace("\\", "_")
+    if name.lower().endswith(".hwp"):
+        name = name[:-4]
     return name if name.lower().endswith(".hwpx") else name + ".hwpx"
 
 
@@ -96,6 +98,9 @@ def get_doc(doc_id):
 def view_of(doc_id, doc):
     view = build_view(doc["pkg"])
     view.update({"id": doc_id, "name": doc["name"]})
+    if doc.get("from_hwp"):
+        view["fromHwp"] = True
+        view["skipped"] = doc.get("skipped") or {}
     return view
 
 
@@ -190,6 +195,8 @@ class Handler(BaseHTTPRequestHandler):
         name = hwpx_name(self.query().get("name"))
         pkg = Package.from_bytes(self.read_body())
         doc_id = register(name, pkg)
+        if pkg.from_hwp:   # 첫 화면에만 "구형 .hwp에서 바꿈" 안내
+            DOCS[doc_id].update(from_hwp=True, skipped=pkg.skipped)
         self.send_json(view_of(doc_id, DOCS[doc_id]))
 
     def post_api_new(self):
@@ -224,6 +231,7 @@ class Handler(BaseHTTPRequestHandler):
         new_pkg.to_bytes()  # 직렬화가 되는지 미리 확인
         with DOCS_LOCK:
             doc["pkg"] = new_pkg
+            doc.pop("from_hwp", None)
             if req.get("name"):
                 doc["name"] = hwpx_name(req["name"])
         self.send_json(view_of(req["id"], doc))
