@@ -34,7 +34,8 @@ CHIP = {"rect": "도형", "ellipse": "도형", "arc": "도형", "polygon": "도�
 CTRL_CHIP = {"header": "머리말", "footer": "꼬리말", "footNote": "각주", "endNote": "미주"}
 IMG_TYPES = {"image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/bmp": "bmp"}
 HP = "http://www.hancom.co.kr/hwpml/2011/paragraph"
-BORDER_TYPES = ("NONE", "SOLID", "DASH", "DOT", "DASH_DOT", "DOUBLE_SLIM", "SLIM_THICK", "THICK_SLIM")
+BORDER_TYPES = ("NONE", "SOLID", "DASH", "DOT", "DASH_DOT", "DASH_DOT_DOT", "LONG_DASH", "CIRCLE",
+                "DOUBLE_SLIM", "SLIM_THICK", "THICK_SLIM", "SLIM_THICK_SLIM")
 VALIGN_IN = {"TOP": "top", "CENTER": "middle", "BOTTOM": "bottom"}
 VALIGN_OUT = {"top": "TOP", "middle": "CENTER", "bottom": "BOTTOM"}
 HALIGN_IN = {"LEFT": "left", "CENTER": "center", "RIGHT": "right", "INSIDE": "left", "OUTSIDE": "right"}
@@ -154,7 +155,19 @@ def norm_style(st):
         "u": bool(st.get("u")), "s": bool(st.get("s")),
         "sup": bool(st.get("sup")), "sub": bool(st.get("sub")) and not st.get("sup"),
         "sp": _clamp_int(st.get("sp"), -50, 50),
+        "ra": _clamp_int(st.get("ra", 100), 50, 200, 100),
     }
+
+
+def _margins(el):
+    """[왼, 오른, 위, 아래] HWPUNIT"""
+    if el is None:
+        return None
+    return [_clamp_int(el.get(k, 0), 0, 30000) for k in ("left", "right", "top", "bottom")]
+
+
+def _pad_ok(v):
+    return isinstance(v, (list, tuple)) and len(v) == 4
 
 
 def _clamp_int(v, lo, hi, default=0):
@@ -336,6 +349,7 @@ class Header:
             "sup": first(el, "supscript") is not None,
             "sub": first(el, "subscript") is not None,
             "sp": (first(el, "spacing").get("hangul", "0") if first(el, "spacing") is not None else 0),
+            "ra": (first(el, "ratio").get("hangul", "100") if first(el, "ratio") is not None else 100),
         })
 
     def para_style(self, pid):
@@ -430,6 +444,14 @@ class Header:
                 el.insert(0, fr)
             for lang in LANGS:
                 fr.set(lang, ids[lang])
+        if st["ra"] != cur["ra"]:
+            rat = first(el, "ratio")
+            if rat is None:
+                rat = mk(ns, "ratio")
+                fr0 = first(el, "fontRef")
+                el.insert(el.index(fr0) + 1 if fr0 is not None else 0, rat)
+            for lang in LANGS:
+                rat.set(lang, str(st["ra"]))
         if st["sp"] != cur["sp"]:
             spc = first(el, "spacing")
             if spc is None:
@@ -720,8 +742,9 @@ class Reader:
                 row.append({
                     "colSpan": int(span.get("colSpan", "1")) if span is not None else 1,
                     "rowSpan": int(span.get("rowSpan", "1")) if span is not None else 1,
-                    "w": int(sz.get("width", "0")) // PX if sz is not None and sz.get("width") else None,
-                    "h": int(sz.get("height", "0")) // PX if sz is not None and sz.get("height") else None,
+                    "w": round(int(sz.get("width", "0")) / PX, 2) if sz is not None and sz.get("width") else None,
+                    "h": round(int(sz.get("height", "0")) / PX, 2) if sz is not None and sz.get("height") else None,
+                    "pad": _margins(first(tc, "cellMargin")) if tc.get("hasMargin") == "1" else None,
                     "bf": tc.get("borderFillIDRef"),
                     "bg": self.hdr.bf_fill(tc.get("borderFillIDRef")),
                     "bd": self.hdr.bf_borders(tc.get("borderFillIDRef")),
@@ -732,6 +755,7 @@ class Reader:
         pos = first(tbl, "pos")
         floating = pos is not None and pos.get("treatAsChar") == "0"
         return {"type": "table", "src": self.ix.oidx[id(tbl)], "rows": rows,
+                "pad": _margins(first(tbl, "inMargin")),
                 "align": HALIGN_IN.get(pos.get("horzAlign", "LEFT"), "left") if floating else None}
 
     def image(self, pic):
@@ -897,6 +921,8 @@ class Writer:
                     g[1].append(b)
                 else:
                     wrap = {"type": "p", "runs": [], "align": b.get("align") if t == "image" else None}
+                    if isinstance(b.get("apara"), dict):
+                        wrap.update({k: v for k, v in b["apara"].items() if k in ("align", "ls", "ml", "mr", "ti", "sb", "sa", "pb")})
                     if g and g[0].get("src") is not None:
                         wrap["tpl"] = g[0]["src"]
                     groups.append([wrap, [b]])
@@ -1167,10 +1193,22 @@ class Writer:
                 continue
             if cell.get("va") in VALIGN_OUT:
                 sl.set("vertAlign", VALIGN_OUT[cell["va"]])
+            csz = first(tc, "cellSz")
+            if csz is not None:   # 화면에서 칸 너비/높이를 바꿨으면 반영
+                for key, attr in (("w", "width"), ("h", "height")):
+                    if cell.get(key):
+                        v = self._hu(cell[key])
+                        if abs(v - int(csz.get(attr, "0") or 0)) > PX:
+                            csz.set(attr, str(v))
             for p in children(sl, "p"):
                 sl.remove(p)
             for p in self.container(cell.get("paras")) or [self.empty_para()]:
                 sl.append(p)
+        widths = [sum(int(first(tc, "cellSz").get("width", "0")) for tc in children(tr, "tc") if first(tc, "cellSz") is not None)
+                  for tr in children(el, "tr")]
+        tsz = first(el, "sz")
+        if tsz is not None and widths and max(widths):
+            tsz.set("width", str(max(widths)))
         self._table_align(el, m)
         return el
 
@@ -1201,21 +1239,12 @@ class Writer:
                 ncols = max(ncols, c)
         ncols = max(ncols, max((c for _, c in occ), default=0) + 1)
         tsz = first(template, "sz") if template is not None else None
-        total = int(tsz.get("width")) if tsz is not None and tsz.get("width") else self.tw
-        colw = [None] * ncols
-        for r, c, cs, rs, cell in cells:
-            if cs == 1 and cell.get("w") and not colw[c]:
-                colw[c] = int(cell["w"]) * PX
-        unknown = [i for i, x in enumerate(colw) if not x]
-        if unknown:
-            known = sum(x for x in colw if x)
-            each = max((total - known) // len(unknown), 1500)
-            for i in unknown:
-                colw[i] = each
-        rowh = [1000] * nrows
-        for r, c, cs, rs, cell in cells:
-            if rs == 1 and cell.get("h"):
-                rowh[r] = max(rowh[r] if rowh[r] != 1000 else 0, int(cell["h"]) * PX)
+        if m.get("tw"):
+            total = self._hu(m["tw"])
+        else:
+            total = int(tsz.get("width")) if tsz is not None and tsz.get("width") else self.tw
+        colw = self._solve_sizes(ncols, [(c, cs, cell.get("w")) for r, c, cs, rs, cell in cells], total, 1500)
+        rowh = self._solve_sizes(nrows, [(r, rs, cell.get("h")) for r, c, cs, rs, cell in cells], None, 1000)
         tc0 = next(iter(desc(template, "tc")), None) if template is not None else None
         cell_bf = tc0.get("borderFillIDRef") if tc0 is not None else self.hdr.solid_border_fill()
         tbl_bf = template.get("borderFillIDRef", cell_bf) if template is not None else cell_bf
@@ -1233,7 +1262,12 @@ class Writer:
             ("inMargin", dict(left="510", right="510", top="141", bottom="141")),
         ):
             t = first(template, name) if template is not None else None
+            if name == "inMargin" and _pad_ok(m.get("pad")):
+                l, r_, t_, b_ = m["pad"]
+                tbl.append(mk(ns, name, left=l, right=r_, top=t_, bottom=b_))
+                continue
             tbl.append(copy.deepcopy(t) if t is not None else mk(ns, name, **defaults))
+        tpad = [int(first(tbl, "inMargin").get(k, d)) for k, d in (("left", 510), ("right", 510), ("top", 141), ("bottom", 141))]
         for r in range(nrows):
             tr = sub(tbl, ns, "tr")
             for (rr, c, cs, rs, cell) in cells:
@@ -1241,7 +1275,8 @@ class Writer:
                     continue
                 bf = cell.get("bf") if cell.get("bf") in self.hdr.bf else cell_bf
                 bf = self.hdr.bf_with(bf, cell.get("bg") or "", cell.get("bd"))
-                tc = sub(tr, ns, "tc", name="", header="0", hasMargin="0", protect="0", editable="0",
+                cpad = cell.get("pad") if _pad_ok(cell.get("pad")) else None
+                tc = sub(tr, ns, "tc", name="", header="0", hasMargin="1" if cpad else "0", protect="0", editable="0",
                          dirty="0", borderFillIDRef=bf)
                 sl = sub(tc, ns, "subList", id="", textDirection="HORIZONTAL", lineWrap="BREAK",
                          vertAlign=VALIGN_OUT.get(cell.get("va"), "CENTER"), linkListIDRef="0", linkListNextIDRef="0", textWidth="0",
@@ -1251,9 +1286,47 @@ class Writer:
                 sub(tc, ns, "cellAddr", colAddr=c, rowAddr=r)
                 sub(tc, ns, "cellSpan", colSpan=cs, rowSpan=rs)
                 sub(tc, ns, "cellSz", width=sum(colw[c:c + cs]), height=sum(rowh[r:r + rs]))
-                sub(tc, ns, "cellMargin", left="510", right="510", top="141", bottom="141")
+                l, r_, t_, b_ = cpad or tpad
+                sub(tc, ns, "cellMargin", left=l, right=r_, top=t_, bottom=b_)
         self._table_align(tbl, m)
         return tbl
+
+    @staticmethod
+    def _hu(v):
+        try:
+            return max(int(round(float(v) * PX)), 0)
+        except (TypeError, ValueError):
+            return 0
+
+    def _solve_sizes(self, n, spans, total, default):
+        """칸들의 (시작, 칸 수, 크기px)로 각 열(또는 줄)의 크기(HWPUNIT)를 구한다. 합친 칸도 이용한다."""
+        size = [None] * n
+        for start, span, v in spans:
+            if span == 1 and v and size[start] is None:
+                size[start] = self._hu(v)
+        for _ in range(n + 1):   # 합친 칸에서 모르는 열이 하나뿐이면 그 열을 채운다
+            changed = False
+            for start, span, v in spans:
+                if span > 1 and v:
+                    idx = list(range(start, min(start + span, n)))
+                    unk = [i for i in idx if size[i] is None]
+                    if len(unk) == 1:
+                        size[unk[0]] = max(self._hu(v) - sum(size[i] for i in idx if size[i] is not None), 300)
+                        changed = True
+            if not changed:
+                break
+        for start, span, v in spans:   # 모르는 열만 덮은 합친 칸은 고르게 나눈다
+            idx = list(range(start, min(start + span, n)))
+            if span > 1 and v and idx and all(size[i] is None for i in idx):
+                for i in idx:
+                    size[i] = max(self._hu(v) // len(idx), 300)
+        unknown = [i for i, x in enumerate(size) if x is None]
+        if unknown:
+            known = sum(x for x in size if x is not None)
+            each = max((total - known) // len(unknown), default) if total else default
+            for i in unknown:
+                size[i] = each
+        return size
 
     @staticmethod
     def _px(v, default):

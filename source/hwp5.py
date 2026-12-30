@@ -170,8 +170,9 @@ def ctrl_id(d):
 
 # ---------------------------------------------------------------- DocInfo
 
-BORDER_TYPES = {0: "NONE", 1: "SOLID", 2: "DASH", 3: "DOT", 4: "DASH_DOT", 5: "DASH_DOT", 6: "DASH",
-                7: "DOT", 8: "DOUBLE_SLIM", 9: "SLIM_THICK", 10: "THICK_SLIM", 11: "SLIM_THICK"}
+# 한글이 같은 .hwp를 HWPX로 저장할 때 쓰는 이름과 맞춘 것 (3 → DASH는 실제 비교로 확인)
+BORDER_TYPES = {0: "NONE", 1: "SOLID", 2: "LONG_DASH", 3: "DASH", 4: "DASH_DOT", 5: "DASH_DOT_DOT", 6: "LONG_DASH",
+                7: "CIRCLE", 8: "DOUBLE_SLIM", 9: "SLIM_THICK", 10: "THICK_SLIM", 11: "SLIM_THICK_SLIM"}
 BORDER_MM = [0.1, 0.12, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.7, 1.0, 1.5, 2.0, 3.0, 4.0, 5.0]
 ALIGNS = {0: "justify", 1: "left", 2: "right", 3: "center", 4: "justify", 5: "justify"}
 
@@ -222,7 +223,7 @@ class DocInfo:
         attr = _u("<I", d, 46)
         under = (attr >> 2) & 3
         shade = _u("<I", d, 60, 0xFFFFFFFF)
-        return {"face": face, "size": _u("<i", d, 42, 1000) / 100, "sp": _u("<b", d, 21),
+        return {"face": face, "size": _u("<i", d, 42, 1000) / 100, "sp": _u("<b", d, 21), "ra": _u("<B", d, 14, 100),
                 "i": bool(attr & 1), "b": bool(attr & 2), "u": under != 0,
                 "sup": bool(attr & (1 << 15)), "sub": bool(attr & (1 << 16)),
                 "s": ((attr >> 18) & 7) != 0, "color": color(_u("<I", d, 52)) or "#000000",
@@ -243,11 +244,11 @@ class DocInfo:
         c = self.chars[cid] if 0 <= cid < len(self.chars) else None
         if c is None:
             return {"font": "함초롬바탕", "size": 10, "color": "#000000", "bg": "", "b": False, "i": False,
-                    "u": False, "s": False, "sup": False, "sub": False, "sp": 0}
+                    "u": False, "s": False, "sup": False, "sub": False, "sp": 0, "ra": 100}
         font = self.hangul_faces[c["face"]] if 0 <= c["face"] < len(self.hangul_faces) else "함초롬바탕"
         return {"font": font, "size": c["size"], "color": c["color"], "bg": c["bg"], "b": c["b"], "i": c["i"],
                 "u": c["u"], "s": c["s"], "sup": c["sup"], "sub": c["sub"] and not c["sup"],
-                "sp": max(-50, min(50, c["sp"]))}
+                "sp": max(-50, min(50, c["sp"])), "ra": max(50, min(200, c["ra"] or 100))}
 
     def para(self, pid):
         return self.paras[pid] if 0 <= pid < len(self.paras) else {"align": "justify", "ls": None, "ml": 0, "mr": 0,
@@ -356,12 +357,11 @@ class Converter:
             p["runs"] = [{"t": "", "st": self.info.style(shapes[0][1])}]
         has_text = any(r["t"].strip() for r in runs)
         if objs and not has_text:
+            apara = {k: p[k] for k in ("align", "ls", "ml", "mr", "ti", "sb", "sa")}
+            objs[0]["apara"] = dict(apara, pb=p["pb"])
             for o in objs:  # 개체만 담은 문단: 문단 정렬을 개체에 넘긴다
                 if o.get("wrap", "inline") == "inline" and o["type"] == "image" or o["type"] == "table" and not o.get("align"):
                     o["align"] = ps["align"] if ps["align"] != "justify" else "left"
-            if p["pb"]:
-                objs[0]["_pb"] = True
-                return [{"type": "p", "align": "left", "pb": True, "runs": [{"t": "", "st": p["runs"][0]["st"]}]}] + objs
             return objs
         return [p] + objs
 
@@ -397,7 +397,7 @@ class Converter:
         return {"inline": bool(attr & 1), "wrap": WRAP.get((attr >> 21) & 7, "block"),
                 "halign": HALIGN.get((attr >> 10) & 7, "left"),
                 "y": _u("<i", d, 8) / PX, "x": _u("<i", d, 12) / PX,
-                "w": _u("<I", d, 16) / PX, "h": _u("<I", d, 20) / PX}
+                "w": round(_u("<I", d, 16) / PX, 2), "h": round(_u("<I", d, 20) / PX, 2)}
 
     def section_def(self, node):
         pd = next((k["data"] for k in node["kids"] if k["tag"] == T_PAGE_DEF), None)
@@ -443,6 +443,7 @@ class Converter:
         kids = node["kids"]
         tinfo = next((k["data"] for k in kids if k["tag"] == T_TABLE), b"")
         nrows, ncols = _u("<H", tinfo, 4), _u("<H", tinfo, 6)
+        tpad = [_u("<H", tinfo, 10 + 2 * i) for i in range(4)] if len(tinfo) >= 18 else None
         cells, cur = [], None
         for k in kids:
             if k["tag"] == T_LIST_HEADER:
@@ -460,21 +461,25 @@ class Converter:
                 col, row, cs, rs = (_u("<H", h, off + 2 * i) for i in range(4))
                 if 1 <= cs <= max(ncols, 1) and 1 <= rs <= max(nrows, 1) and col < max(ncols, 1) and row < max(nrows, 1):
                     w, hh = _u("<I", h, off + 8), _u("<I", h, off + 12)
+                    pad = [_u("<H", h, off + 16 + 2 * i) for i in range(4)]
                     bf = _u("<H", h, off + 24)
-                    cell = (col, row, cs, rs, w, hh, bf)
+                    cell = (col, row, cs, rs, w, hh, bf, pad)
                     break
             if cell is None:
                 continue
-            col, row, cs, rs, w, hh, bf = cell
+            col, row, cs, rs, w, hh, bf, pad = cell
             flags = _u("<I", h, 4) if len(h) >= 8 else _u("<I", h, 2)
             va = {0: "top", 1: "middle", 2: "bottom"}.get((flags >> 5) & 3, "middle")
             b = self.info.border(bf) or {}
             rows.setdefault(row, []).append((col, {
-                "colSpan": cs, "rowSpan": rs, "w": round(w / PX) or None, "h": round(hh / PX) or None,
+                "colSpan": cs, "rowSpan": rs, "w": round(w / PX, 2) or None, "h": round(hh / PX, 2) or None,
+                # 한글은 .hwp를 열 때 칸마다 적힌 여백이 아니라 표 전체 안쪽 여백을 쓴다 (hasMargin=0)
                 "va": va, "bg": b.get("bg", ""), "bd": b.get("bd"),
                 "paras": self.paragraphs(c["paras"]) or [{"type": "p", "runs": []}]}))
         out_rows = [[c for _, c in sorted(rows[r], key=lambda x: x[0])] for r in sorted(rows)]
-        t = {"type": "table", "rows": out_rows}
+        t = {"type": "table", "rows": out_rows, "tw": round(op["w"], 2) or None}
+        if tpad:
+            t["pad"] = tpad
         if not op["inline"]:
             t["align"] = op["halign"]
         return t

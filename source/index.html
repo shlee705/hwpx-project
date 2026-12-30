@@ -336,6 +336,7 @@
     <label>글꼴</label><select id="cFont" style="grid-column: 2 / -1"></select>
     <label>크기(pt)</label><input class="txt" type="number" step="0.5" min="1" id="cSize">
     <label>자간(%)</label><input class="txt" type="number" step="1" min="-50" max="50" id="cSp">
+    <label>장평(%)</label><input class="txt" type="number" step="1" min="50" max="200" id="cRa">
     <label>글자 색</label><input type="color" id="cColor" style="height:28px;width:100%">
     <label>형광펜</label><select id="cBg"><option value="">없음</option><option value="#ffe066">노랑</option><option value="#b2f2bb">연두</option>
       <option value="#a5d8ff">하늘</option><option value="#fcc2d7">분홍</option><option value="#d9d9d9">회색</option></select>
@@ -343,7 +344,7 @@
       <label><input type="checkbox" id="cB"> 굵게</label><label><input type="checkbox" id="cI"> 기울임</label>
       <label><input type="checkbox" id="cU"> 밑줄</label><label><input type="checkbox" id="cS"> 취소선</label></div>
     <div class="full" id="cPreview" style="border:1px solid var(--line);border-radius:6px;padding:10px;min-height:48px;white-space:nowrap;overflow:hidden">가나다라 ABC abc 123</div>
-    <div class="hint full">자간: 글자 사이 간격. 음수면 좁게, 양수면 넓게 (한글의 자간과 같음).</div>
+    <div class="hint full">자간: 글자 사이 간격(음수면 좁게). 장평: 글자 폭(100보다 작으면 홀쭉하게). 편집 화면의 장평은 비슷하게만 보이고, 저장한 파일에는 정확히 들어갑니다.</div>
   </div>
   <div class="foot"><button class="btn" data-close>취소</button><button class="btn primary" id="charOk">적용</button></div>
 </dialog>
@@ -497,8 +498,13 @@ function cssStyle(el, st) {
   const deco = [st.u && 'underline', st.s && 'line-through'].filter(Boolean).join(' ');
   if (deco) el.style.textDecoration = deco;
   if (st.bg) el.style.backgroundColor = st.bg;
-  if (st.sp) el.style.letterSpacing = (st.sp / 100) + 'em';
+  const ls = lsFor(st.sp || 0, st.ra || 100);
+  if (ls) el.style.letterSpacing = ls + 'em';
+  if (st.ra && st.ra !== 100) el.style.setProperty('--ra', st.ra);
 }
+// 장평(글자 폭 %)은 CSS로 바로 표현할 수 없어서, 줄어든 폭만큼 글자 사이를 당겨 비슷한 줄 길이를 만든다
+const RA_K = 0.85;
+function lsFor(sp, ra) { const v = sp / 100 - (1 - ra / 100) * RA_K; return Math.round(v * 1000) / 1000; }
 
 function renderBlocks(blocks, box) {
   let anchor = null;
@@ -575,6 +581,7 @@ function renderTable(b) {
   const t = document.createElement('table'); t.className = 'tbl';
   if (b.src != null) t.dataset.src = b.src;
   if (b.align) t.dataset.align = b.align;
+  if (b.pad) t.dataset.pad = JSON.stringify(b.pad);
   const tb = t.createTBody();
   for (const row of b.rows) {
     const tr = tb.insertRow();
@@ -587,6 +594,9 @@ function renderTable(b) {
       if (c.bf) td.dataset.bf = c.bf;
       if (c.bd) { td.dataset.bd = JSON.stringify(c.bd); applyCellBorders(td); }
       if (c.va) td.style.verticalAlign = c.va;
+      if (c.pad) td.dataset.pad = JSON.stringify(c.pad);
+      const pad = c.pad || b.pad;   // HWPUNIT → px
+      if (pad) { const [l, r, t, bt] = pad.map(v => (v / 75).toFixed(2) + 'px'); td.style.padding = `${t} ${r} ${bt} ${l}`; }
       if (c.h) td.dataset.h = c.h;
       renderBlocks(c.paras, td);
     }
@@ -950,9 +960,11 @@ function styleOf(el, p) {
   const c = cs(el);
   const st = { font: firstFamily(c.fontFamily), size: Math.round(parseFloat(cs(sizeEl).fontSize) * 0.75 * 2) / 2,
                color: hex(c.color) || '#000000', bg: '', b: (parseInt(c.fontWeight) || 400) >= 600,
-               i: c.fontStyle !== 'normal', u: false, s: false, sup, sub, sp: 0 };
-  const ls = parseFloat(c.letterSpacing);
-  if (ls) st.sp = Math.max(-50, Math.min(50, Math.round(ls / parseFloat(cs(sizeEl).fontSize) * 100)));
+               i: c.fontStyle !== 'normal', u: false, s: false, sup, sub, sp: 0, ra: 100 };
+  st.ra = parseInt(c.getPropertyValue('--ra')) || 100;
+  const ls = parseFloat(c.letterSpacing) || 0;
+  const raw = ls / parseFloat(cs(sizeEl).fontSize) + (1 - st.ra / 100) * RA_K;
+  st.sp = Math.max(-50, Math.min(50, Math.round(raw * 100)));
   for (let e = el; e; e = e.parentElement) {
     const ec = cs(e);
     const d = ec.textDecorationLine || '';
@@ -1052,10 +1064,12 @@ function serPara(p) {
 function serTable(t) {
   const rows = [...t.rows].map(tr => [...tr.cells].map(td => ({
     colSpan: td.colSpan || 1, rowSpan: td.rowSpan || 1,
-    w: parseInt(td.style.width) || null, h: +td.dataset.h || null, bf: td.dataset.bf || null,
+    w: Math.round((parseFloat(td.style.width) || 0) * 100) / 100 || null, h: +td.dataset.h || null, bf: td.dataset.bf || null,
+    pad: td.dataset.pad ? JSON.parse(td.dataset.pad) : null,
     bg: hex(td.style.backgroundColor) || '', va: td.style.verticalAlign || 'middle',
     bd: td.dataset.bd ? JSON.parse(td.dataset.bd) : null, paras: serContainer(td) })));
-  return { type: 'table', src: t.dataset.src != null ? +t.dataset.src : null, rows, align: t.dataset.align || null };
+  return { type: 'table', src: t.dataset.src != null ? +t.dataset.src : null, rows, align: t.dataset.align || null,
+           pad: t.dataset.pad ? JSON.parse(t.dataset.pad) : null };
 }
 
 function serImage(f) {
@@ -1598,7 +1612,9 @@ $$('[data-t]').forEach(b => b.onclick = () => {
 });
 
 // ============================================================ 표: 테두리 / 칸 선택 / 정렬 / 너비 조절
-const BD_CSS = { SOLID: 'solid', DASH: 'dashed', DOT: 'dotted', DASH_DOT: 'dashed', DOUBLE_SLIM: 'double', SLIM_THICK: 'double', THICK_SLIM: 'double' };
+// 한글에서 DASH(파선)는 촘촘한 점선처럼, LONG_DASH는 긴 파선으로 보인다
+const BD_CSS = { SOLID: 'solid', DASH: 'dotted', DOT: 'dotted', DASH_DOT: 'dashed', DASH_DOT_DOT: 'dashed', LONG_DASH: 'dashed',
+                 CIRCLE: 'dotted', DOUBLE_SLIM: 'double', SLIM_THICK: 'double', THICK_SLIM: 'double', SLIM_THICK_SLIM: 'double' };
 const DEFAULT_BD = 'SOLID|0.12 mm|#000000';
 function bdOf(td) { return td.dataset.bd ? JSON.parse(td.dataset.bd) : { l: DEFAULT_BD, r: DEFAULT_BD, t: DEFAULT_BD, b: DEFAULT_BD }; }
 function applyCellBorders(td) {
@@ -1751,7 +1767,7 @@ function styleRange(props) {
   if (!doc || !restoreSel()) return;
   const sel = getSelection(), range = sel.getRangeAt(0);
   if (range.collapsed) {
-    const span = document.createElement('span'); Object.assign(span.style, props); span.textContent = '\u200b';
+    const span = document.createElement('span'); setStyles(span, props); span.textContent = '\u200b';
     range.insertNode(span);
     const r2 = document.createRange(); r2.setStart(span.firstChild, 1); r2.collapse(true);
     sel.removeAllRanges(); sel.addRange(r2); savedRange = r2.cloneRange();
@@ -1767,13 +1783,14 @@ function styleRange(props) {
     if (s0 >= e0) continue;
     if (e0 < t.data.length) t.splitText(e0);
     if (s0 > 0) t = t.splitText(s0);
-    const span = document.createElement('span'); Object.assign(span.style, props);
+    const span = document.createElement('span'); setStyles(span, props);
     t.parentNode.insertBefore(span, t); span.appendChild(t);
     first ||= span; last = span;
   }
   if (first) { const r = document.createRange(); r.setStartBefore(first); r.setEndAfter(last); sel.removeAllRanges(); sel.addRange(r); savedRange = r.cloneRange(); }
   markDirty(); updateToolbar();
 }
+function setStyles(el, props) { for (const [k, v] of Object.entries(props)) { if (k.startsWith('--')) el.style.setProperty(k, v); else el.style[k] = v; } }
 function caretStyle() {
   if (!savedRange) return null;
   let n = savedRange.startContainer;
@@ -1789,25 +1806,28 @@ function propsOf(st) {
   return { fontFamily: st.font ? `"${st.font}"` : '', fontSize: st.size + 'pt', color: st.color || '#000000',
            fontWeight: st.b ? 'bold' : 'normal', fontStyle: st.i ? 'italic' : 'normal',
            textDecoration: [st.u && 'underline', st.s && 'line-through'].filter(Boolean).join(' ') || 'none',
-           backgroundColor: st.bg || 'transparent', letterSpacing: st.sp ? (st.sp / 100) + 'em' : 'normal' };
+           backgroundColor: st.bg || 'transparent', '--ra': String(st.ra || 100),
+           letterSpacing: lsFor(st.sp || 0, st.ra || 100) ? lsFor(st.sp || 0, st.ra || 100) + 'em' : 'normal' };
 }
-function stepSpacing(d) { const st = caretStyle(); if (!st) return; styleRange({ letterSpacing: (Math.max(-50, Math.min(50, st.sp + d)) / 100) + 'em' }); }
+function stepSpacing(d) { const st = caretStyle(); if (!st) return; styleRange({ '--ra': String(st.ra), letterSpacing: lsFor(Math.max(-50, Math.min(50, st.sp + d)), st.ra) + 'em' }); }
 $('#bSpDown').onclick = () => stepSpacing(-5);
 $('#bSpUp').onclick = () => stepSpacing(5);
 
 function charPreview() {
-  Object.assign($('#cPreview').style, propsOf(readCharDlg()));
+  const st = readCharDlg(); setStyles($('#cPreview'), propsOf(st));
+  $('#cPreview').style.transform = `scaleX(${st.ra / 100})`; $('#cPreview').style.transformOrigin = 'left';
 }
 function readCharDlg() {
   return { font: $('#cFont').value, size: parseFloat($('#cSize').value) || 10, color: $('#cColor').value, bg: $('#cBg').value,
-           b: $('#cB').checked, i: $('#cI').checked, u: $('#cU').checked, s: $('#cS').checked, sp: parseInt($('#cSp').value) || 0 };
+           b: $('#cB').checked, i: $('#cI').checked, u: $('#cU').checked, s: $('#cS').checked, sp: parseInt($('#cSp').value) || 0,
+           ra: Math.max(50, Math.min(200, parseInt($('#cRa').value) || 100)) };
 }
 $('#bCharDlg').onclick = openCharDlg;
 function openCharDlg() {
   if (!doc) return;
   const st = caretStyle() || doc.default;
   $('#cFont').innerHTML = $('#fontSel').innerHTML; $('#cFont').value = st.font || doc.default.font;
-  $('#cSize').value = st.size; $('#cSp').value = st.sp || 0; $('#cColor').value = st.color || '#000000';
+  $('#cSize').value = st.size; $('#cSp').value = st.sp || 0; $('#cRa').value = st.ra || 100; $('#cColor').value = st.color || '#000000';
   $('#cBg').value = [...$('#cBg').options].some(o => o.value === (st.bg || '')) ? (st.bg || '') : '';
   $('#cB').checked = st.b; $('#cI').checked = st.i; $('#cU').checked = st.u; $('#cS').checked = st.s;
   charPreview(); $('#charDlg').showModal();
