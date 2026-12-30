@@ -78,6 +78,11 @@
   .page .handle { position: absolute; width: 12px; height: 12px; background: var(--accent); border: 2px solid #fff;
                   border-radius: 2px; cursor: nwse-resize; display: none; }
   .page figure.img.sel .handle { display: block; }
+  .page .handle.nw, .page .handle.se { cursor: nwse-resize; } .page .handle.ne, .page .handle.sw { cursor: nesw-resize; }
+  .page figure.img.sel img { cursor: move; }
+  body.dragging-img, body.dragging-img * { cursor: grabbing !important; user-select: none; }
+  #dropLine { position: fixed; height: 4px; background: var(--accent); border-radius: 2px; z-index: 61; pointer-events: none; display: none;
+              box-shadow: 0 0 0 2px rgba(43,95,217,.25); }
   .page hr.pagebreak { border: 0; border-top: 1px dashed #8a94a6; margin: 10px 0; position: relative; overflow: visible; height: 0; cursor: pointer; }
   .page hr.pagebreak::after { content: "쪽 나누기"; position: absolute; left: 50%; top: -9px; transform: translateX(-50%);
                               background: #fff; color: #8a94a6; font: 11px "Malgun Gothic", sans-serif; padding: 0 6px; }
@@ -253,6 +258,12 @@
     <button class="tb" data-i="flipV" title="상하 뒤집기">⇵</button>
     <button class="tb" data-i="reset" title="효과·밝기·대비·뒤집기 되돌리기">효과 없음</button>
     <span class="sep"></span>
+    <span class="sep"></span>
+    <span id="imgPos" hidden>가로 <input class="txt" id="imgX" type="number" step="0.5" style="width:60px"> 세로 <input class="txt" id="imgY" type="number" step="0.5" style="width:60px"> mm</span>
+    <button class="tb" data-i="up" title="한 문단 위로 (Alt+↑)">↑</button>
+    <button class="tb" data-i="down" title="한 문단 아래로 (Alt+↓)">↓</button>
+    <button class="tb" data-i="dup" title="복제 (Ctrl+D)">복제</button>
+    <button class="tb" data-i="copy" title="복사 (Ctrl+C) – 붙일 곳에서 Ctrl+V">복사</button>
     <button class="tb" data-i="del">그림 지우기</button>
   </div>
 </div>
@@ -615,8 +626,7 @@ function renderImage(b) {
   img.src = b.data || `/api/bin?id=${doc.id}&item=${encodeURIComponent(b.bin)}`;
   img.style.width = b.w + 'px'; img.style.height = b.h + 'px';
   img.draggable = false;
-  const h = document.createElement('div'); h.className = 'handle';
-  f.append(img, h);
+  f.append(img, ...HANDLES.map(c => { const h = document.createElement('div'); h.className = 'handle ' + c; return h; }));
   applyImgLook(f);
   return f;
 }
@@ -1873,11 +1883,6 @@ function selectObj(el) {
   }
   $('#imageBar').classList.toggle('show', !!(el && el.classList.contains('img')));
 }
-function positionHandle(f) {
-  const img = f.querySelector('img'), h = f.querySelector('.handle');
-  h.style.left = (img.offsetLeft + img.offsetWidth - 7) + 'px';
-  h.style.top = (img.offsetTop + img.offsetHeight - 7) + 'px';
-}
 function setImgWidth(f, w) {
   const img = f.querySelector('img'), ratio = (+f.dataset.nh || img.naturalHeight) / (+f.dataset.nw || img.naturalWidth) || 1;
   w = Math.max(10, Math.round(w));
@@ -1891,6 +1896,8 @@ function fillImageBar(f) {
   $('#imgBr').value = d.bright || 0; $('#imgCt').value = d.contrast || 0;
   $('[data-i="flipH"]').classList.toggle('on', !!+d.flipH); $('[data-i="flipV"]').classList.toggle('on', !!+d.flipV);
   $$('#imageBar [data-i="left"], #imageBar [data-i="center"], #imageBar [data-i="right"]').forEach(b => b.classList.toggle('on', b.dataset.i === (d.align || 'left')));
+  const fl = f.classList.contains('floating'); $('#imgPos').hidden = !fl;
+  if (fl) { $('#imgX').value = ((+d.x || 0) / PX_MM).toFixed(1); $('#imgY').value = ((+d.y || 0) / PX_MM).toFixed(1); }
 }
 function imgSet(props) { const f = selObj; if (!f?.classList.contains('img')) return; Object.assign(f.dataset, props); applyImgLook(f); fillImageBar(f); markDirty(); }
 $('#imgH').onchange = e => {
@@ -1904,39 +1911,227 @@ $('#imgWrap').onchange = e => {
   const v = e.target.value, wasFloat = f.classList.contains('floating');
   if ((v === 'behind' || v === 'front') && !wasFloat) { f.dataset.x = 0; f.dataset.y = 0; }
   imgSet({ wrap: v });
+  if (v === 'behind') setStatus('글 뒤 그림은 글자에 가려지므로 Ctrl+클릭으로 고릅니다. 고른 뒤에는 끌거나 방향키로 옮기세요.');
 };
 $('#imgEff').onchange = e => imgSet({ effect: e.target.value });
 $('#imgBr').oninput = e => imgSet({ bright: e.target.value });
 $('#imgCt').oninput = e => imgSet({ contrast: e.target.value });
-// 글 뒤/앞 그림: Ctrl+클릭으로 고르기 (글자에 가려져도), 끌어서 옮기기
+// ---------------------------------------------------------------- 그림: 손잡이 / 끌어 옮기기 / 크기 조절
+const HANDLES = ['nw', 'ne', 'sw', 'se'];
+function positionHandle(f) {
+  const img = f.querySelector('img');
+  for (const c of HANDLES) {
+    const h = f.querySelector('.handle.' + c); if (!h) continue;
+    h.style.left = (img.offsetLeft + (c[1] === 'e' ? img.offsetWidth : 0) - 7) + 'px';
+    h.style.top = (img.offsetTop + (c[0] === 's' ? img.offsetHeight : 0) - 7) + 'px';
+  }
+}
+const zoomK = () => (+$('#zoom').value || 100) / 100;
 function floatingAt(x, y) {
   return $$('#doc figure.img.floating').reverse().find(f => { const r = f.querySelector('img').getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; });
 }
+// 놓을 자리: 마우스 아래 블록의 위/아래 (쪽 경계에서 잘린 문단은 한 덩어리로 본다)
+function nearestBlock(box, y) {
+  let best = null, bd = Infinity;
+  for (const b of box.children) {
+    if (b.tagName === 'HR' && !b.classList.contains('pagebreak')) continue;
+    const r = b.getBoundingClientRect(); if (!r.height && b.tagName !== 'FIGURE') continue;
+    const d = y < r.top ? r.top - y : y > r.bottom ? y - r.bottom : 0;
+    if (d < bd) { bd = d; best = b; }
+  }
+  return best;
+}
+function dropTarget(x, y, fig) {
+  const old = fig.style.visibility; fig.style.visibility = 'hidden';
+  const ghost = $('#dragGhost'); if (ghost) ghost.style.display = 'none';
+  const el = document.elementFromPoint(x, y);
+  fig.style.visibility = old; if (ghost) ghost.style.display = '';
+  if (!el || !inEditor(el)) return null;
+  let blk = el.classList.contains('page') ? nearestBlock(el, y) : blockOf(el);
+  if (blk && blk.tagName === 'TD') blk = nearestBlock(blk, y);
+  if (!blk || blk === fig || fig.contains(blk)) return null;
+  const r = blk.getBoundingClientRect(), before = y < r.top + r.height / 2;
+  if (blk.parentElement.classList.contains('page')) {
+    if (before) blk = headOf(blk) || blk;
+    else while (blk.nextElementSibling?.dataset?.cont) blk = blk.nextElementSibling;
+  }
+  const rr = blk.getBoundingClientRect();
+  return { box: blk.parentElement, blk, before, line: before ? rr.top : rr.bottom, left: rr.left, width: rr.width };
+}
+function showDropLine(t) {
+  let l = $('#dropLine');
+  if (!l) { l = document.createElement('div'); l.id = 'dropLine'; document.body.appendChild(l); }
+  if (!t) { l.style.display = 'none'; return; }
+  Object.assign(l.style, { display: 'block', left: t.left + 'px', top: (t.line - 2) + 'px', width: t.width + 'px' });
+}
+function moveFigureTo(fig, t) {
+  if (!t) return;
+  const ref = t.before ? t.blk : t.blk.nextSibling;
+  if (ref === fig) return;
+  t.box.insertBefore(fig, ref);
+  // 그림 뒤에 글을 쓸 자리가 없으면 빈 문단을 하나 둔다
+  if (!fig.nextElementSibling) fig.after(emptyP());
+}
+// 글 뒤/앞 그림을 놓은 자리의 문단에 다시 붙인다 (그 문단과 함께 움직이도록), 화면 위치는 그대로
+function reanchorFloating(fig) {
+  const img = fig.querySelector('img'), ir = img.getBoundingClientRect(), z = zoomK();
+  const t = dropTarget(ir.left + 2, ir.top + 2, fig);
+  if (t && !(t.blk === fig.nextElementSibling && t.before)) {
+    t.box.insertBefore(fig, t.before ? t.blk : t.blk.nextSibling);
+  }
+  const fr = fig.getBoundingClientRect();
+  fig.dataset.x = Math.max(0, Math.round((ir.left - fr.left) / z));
+  fig.dataset.y = Math.round((ir.top - fr.top) / z);
+  applyImgLook(fig);
+}
+
 $('#doc').addEventListener('mousedown', e => {
   const h = e.target.closest('.handle');
-  if (h) {
-    e.preventDefault();
-    const f = h.closest('figure'), img = f.querySelector('img'), x0 = e.clientX, w0 = img.offsetWidth;
-    const z = (+$('#zoom').value || 100) / 100;
-    const wr = f.dataset.wrap || 'inline', al = f.dataset.align || 'left';
-    const k = (wr === 'inline' || wr === 'block') ? (al === 'center' ? 2 : al === 'right' ? -1 : 1) : (wr === 'square' && al === 'right' ? -1 : 1);
-    const move = ev => setImgWidth(f, w0 + (ev.clientX - x0) / z * k);
-    const up = () => { removeEventListener('mousemove', move); removeEventListener('mouseup', up); };
-    addEventListener('mousemove', move); addEventListener('mouseup', up);
-    return;
-  }
+  if (h) { e.preventDefault(); startResize(e, h); return; }
   let obj = e.target.closest('figure.img, hr.pagebreak');
   if (!obj && e.ctrlKey) obj = floatingAt(e.clientX, e.clientY);
+  // 이미 고른 글 뒤/앞 그림은 글자에 가려져 있어도 그 위를 누르면 바로 끌 수 있다
+  if (!obj && selObj?.classList.contains('floating') && floatingAt(e.clientX, e.clientY) === selObj) obj = selObj;
   selectObj(obj || null);
-  if (obj?.classList.contains('floating')) {   // 끌어서 옮기기
-    e.preventDefault();
-    const z = (+$('#zoom').value || 100) / 100, x0 = e.clientX, y0 = e.clientY, sx = +obj.dataset.x || 0, sy = +obj.dataset.y || 0;
-    let moved = false;
-    const move = ev => { moved = true; obj.dataset.x = Math.max(0, Math.round(sx + (ev.clientX - x0) / z)); obj.dataset.y = Math.round(sy + (ev.clientY - y0) / z); applyImgLook(obj); };
-    const up = () => { removeEventListener('mousemove', move); removeEventListener('mouseup', up); if (moved) markDirty(); };
-    addEventListener('mousemove', move); addEventListener('mouseup', up);
-  }
+  if (obj?.classList.contains('img') && e.button === 0) { e.preventDefault(); startMove(e, obj); }
 });
+
+function startMove(e, fig) {
+  const z = zoomK(), x0 = e.clientX, y0 = e.clientY, floating = fig.classList.contains('floating');
+  const sx = +fig.dataset.x || 0, sy = +fig.dataset.y || 0;
+  let dragging = false, target = null, ghost = null;
+  const move = ev => {
+    if (!dragging && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 4) return;   // 그냥 누른 것은 고르기만
+    if (!dragging) {
+      dragging = true; document.body.classList.add('dragging-img');
+      if (!floating) {
+        ghost = fig.querySelector('img').cloneNode(); ghost.id = 'dragGhost';
+        const w = Math.min(fig.querySelector('img').offsetWidth * z, 180);
+        Object.assign(ghost.style, { width: w + 'px', height: 'auto', position: 'fixed', opacity: .6, pointerEvents: 'none', zIndex: 60, transform: '', outline: '2px solid var(--accent)' });
+        document.body.appendChild(ghost);
+        fig.style.opacity = .35;
+      }
+    }
+    if (floating) {
+      fig.dataset.x = Math.max(0, Math.round(sx + (ev.clientX - x0) / z));
+      fig.dataset.y = Math.round(sy + (ev.clientY - y0) / z);
+      applyImgLook(fig);
+    } else {
+      ghost.style.left = (ev.clientX + 12) + 'px'; ghost.style.top = (ev.clientY + 12) + 'px';
+      target = dropTarget(ev.clientX, ev.clientY, fig);
+      showDropLine(target);
+    }
+  };
+  const up = ev => {
+    removeEventListener('mousemove', move); removeEventListener('mouseup', up);
+    document.body.classList.remove('dragging-img');
+    if (!dragging) return;
+    if (floating) reanchorFloating(fig);
+    else {
+      ghost?.remove(); fig.style.opacity = ''; showDropLine(null);
+      if (target) {
+        moveFigureTo(fig, target);
+        if ((fig.dataset.wrap || 'inline') === 'square') {   // 어울림: 놓은 쪽으로 붙는다
+          const br = target.box.getBoundingClientRect();
+          fig.dataset.align = ev.clientX > br.left + br.width / 2 ? 'right' : 'left'; applyImgLook(fig);
+        }
+      }
+    }
+    selectObj(fig); markDirty();
+  };
+  addEventListener('mousemove', move); addEventListener('mouseup', up);
+}
+
+function startResize(e, h) {
+  const f = h.closest('figure'), img = f.querySelector('img'), z = zoomK();
+  const corner = HANDLES.find(c => h.classList.contains(c));
+  const x0 = e.clientX, y0 = e.clientY, w0 = img.offsetWidth, h0 = img.offsetHeight;
+  const sx0 = +f.dataset.x || 0, sy0 = +f.dataset.y || 0;
+  const wr = f.dataset.wrap || 'inline', al = f.dataset.align || 'left', floating = f.classList.contains('floating');
+  const ex = corner[1] === 'e' ? 1 : -1, ey = corner[0] === 's' ? 1 : -1;
+  // 가운데 정렬된 그림은 양쪽으로 커지므로 두 배로
+  const kx = (!floating && (wr === 'inline' || wr === 'block') && al === 'center') ? 2 : 1;
+  const ratio = (+f.dataset.nh || img.naturalHeight || h0) / (+f.dataset.nw || img.naturalWidth || w0);
+  const move = ev => {
+    let w = Math.max(10, w0 + (ev.clientX - x0) / z * ex * kx), hh;
+    if (ev.shiftKey) hh = Math.max(10, h0 + (ev.clientY - y0) / z * ey);   // Shift: 비율 없이
+    else hh = w * (h0 / w0 || ratio);
+    img.style.width = Math.round(w) + 'px'; img.style.height = Math.round(hh) + 'px';
+    if (floating) {   // 반대쪽 모서리가 제자리에 있도록 위치 보정
+      if (ex < 0) f.dataset.x = Math.max(0, Math.round(sx0 + (w0 - w)));
+      if (ey < 0) f.dataset.y = Math.round(sy0 + (h0 - hh));
+      applyImgLook(f);
+    }
+    fillImageBar(f); positionHandle(f);
+  };
+  const up = () => { removeEventListener('mousemove', move); removeEventListener('mouseup', up); markDirty(); };
+  addEventListener('mousemove', move); addEventListener('mouseup', up);
+}
+
+// 그림 한 칸씩 위/아래로 (Alt+↑/↓), 글 뒤·앞 그림은 방향키로 1px(Shift 10px)
+function moveFigureStep(fig, dir) {
+  const box = fig.parentElement;
+  let sib = dir < 0 ? fig.previousElementSibling : fig.nextElementSibling;
+  while (sib && (sib.dataset?.cont || (sib.tagName === 'HR' && !sib.classList.contains('pagebreak')))) sib = dir < 0 ? sib.previousElementSibling : sib.nextElementSibling;
+  if (!sib) return;
+  if (dir < 0) box.insertBefore(fig, headOf(sib) || sib);
+  else { let last = sib; while (last.nextElementSibling?.dataset?.cont) last = last.nextElementSibling; last.after(fig); }
+  if (!fig.nextElementSibling) fig.after(emptyP());
+  selectObj(fig); fig.scrollIntoView({ block: 'nearest' }); markDirty();
+}
+document.addEventListener('keydown', e => {
+  const f = selObj; if (!f?.classList.contains('img') || e.target.closest?.('input, select, textarea, dialog')) return;
+  const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+  if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); e.stopImmediatePropagation(); moveFigureStep(f, e.key === 'ArrowUp' ? -1 : 1); return; }
+  if (arrows[e.key] && f.classList.contains('floating')) {
+    e.preventDefault(); e.stopImmediatePropagation();
+    const [dx, dy] = arrows[e.key], step = e.shiftKey ? 10 : 1;
+    f.dataset.x = Math.max(0, (+f.dataset.x || 0) + dx * step); f.dataset.y = (+f.dataset.y || 0) + dy * step;
+    applyImgLook(f); fillImageBar(f); markDirty(); return;
+  }
+  const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
+  if (mod && (k === 'c' || k === 'x')) { e.preventDefault(); e.stopImmediatePropagation(); copyImage(f, k === 'x'); return; }
+  if (mod && k === 'd') { e.preventDefault(); e.stopImmediatePropagation(); duplicateImage(f); }
+}, true);
+
+// 복사 / 잘라내기 / 붙여넣기 / 복제
+const IMG_MARK = '\u2063[HWPX 편집기 그림]';
+let imgClip = null;
+function copyImage(f, cut) {
+  csCache = new Map(); imgClip = serImage(f); csCache = new Map();
+  delete imgClip.src;
+  navigator.clipboard?.writeText(IMG_MARK).catch(() => {});
+  setStatus(cut ? '그림을 잘라냈습니다 – 붙일 곳에서 Ctrl+V' : '그림을 복사했습니다 – 붙일 곳에서 Ctrl+V');
+  if (cut) removeSelected();
+}
+function figureFromClip(c) {
+  const f = renderImage({ ...c, data: c.data || null });
+  if (c.bin) { f.dataset.bin = c.bin; f.querySelector('img').src = `/api/bin?id=${doc.id}&item=${encodeURIComponent(c.bin)}`; }
+  return f;
+}
+function pasteImageClip() {
+  if (!imgClip) return false;
+  const f = figureFromClip(imgClip);
+  if (f.classList.contains('floating')) { f.dataset.x = (+f.dataset.x || 0) + 20; f.dataset.y = (+f.dataset.y || 0) + 20; applyImgLook(f); }
+  const next = insertBlock(f); if (next) placeCaret(next);
+  selectObj(f); markDirty(); return true;
+}
+function duplicateImage(f) {
+  csCache = new Map(); const c = serImage(f); csCache = new Map(); delete c.src;
+  const n = figureFromClip(c);
+  if (n.classList.contains('floating')) { n.dataset.x = (+n.dataset.x || 0) + 20; n.dataset.y = (+n.dataset.y || 0) + 20; applyImgLook(n); }
+  f.after(n); selectObj(n); markDirty();
+}
+document.addEventListener('paste', e => {
+  if (!inEditor(e.target) || !imgClip) return;
+  const text = e.clipboardData?.getData('text/plain');
+  const hasFile = [...(e.clipboardData?.items || [])].some(i => i.kind === 'file');
+  if (!hasFile && text === IMG_MARK) { e.preventDefault(); e.stopImmediatePropagation(); savedRange = getSelection().rangeCount ? getSelection().getRangeAt(0).cloneRange() : savedRange; pasteImageClip(); }
+}, true);
+$('#imgX').onchange = $('#imgY').onchange = () => {
+  if (!selObj?.classList.contains('floating')) return;
+  imgSet({ x: Math.max(0, Math.round((parseFloat($('#imgX').value) || 0) * PX_MM)), y: Math.round((parseFloat($('#imgY').value) || 0) * PX_MM) });
+};
 $('#imgW').onchange = e => { if (selObj?.classList.contains('img')) setImgWidth(selObj, +e.target.value); };
 $$('[data-i]').forEach(b => b.onclick = () => {
   const f = selObj; if (!f?.classList.contains('img')) return;
@@ -1947,6 +2142,9 @@ $$('[data-i]').forEach(b => b.onclick = () => {
   else if (op === 'flipH') imgSet({ flipH: +f.dataset.flipH ? 0 : 1 });
   else if (op === 'flipV') imgSet({ flipV: +f.dataset.flipV ? 0 : 1 });
   else if (op === 'reset') imgSet({ effect: 'real', bright: 0, contrast: 0, flipH: 0, flipV: 0 });
+  else if (op === 'up' || op === 'down') moveFigureStep(f, op === 'up' ? -1 : 1);
+  else if (op === 'dup') duplicateImage(f);
+  else if (op === 'copy') copyImage(f, false);
   else setAlign(op);
 });
 function removeSelected() {

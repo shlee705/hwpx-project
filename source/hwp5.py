@@ -356,6 +356,16 @@ class Converter:
         if not runs:
             p["runs"] = [{"t": "", "st": self.info.style(shapes[0][1])}]
         has_text = any(r["t"].strip() for r in runs)
+        # 글 뒤/앞·어울림 그림은 붙은 문단 앞에 둔다 (위치 기준이 그 문단의 윗변)
+        floats = [o for o in objs if o["type"] == "image" and o.get("wrap") in ("behind", "front", "square")]
+        objs = [o for o in objs if o not in floats]
+        if floats and not objs:
+            return floats + [p]
+        if floats:
+            return floats + self._with_objs(p, objs, has_text, ps)
+        return self._with_objs(p, objs, has_text, ps)
+
+    def _with_objs(self, p, objs, has_text, ps):
         if objs and not has_text:
             apara = {k: p[k] for k in ("align", "ls", "ml", "mr", "ti", "sb", "sa")}
             objs[0]["apara"] = dict(apara, pb=p["pb"])

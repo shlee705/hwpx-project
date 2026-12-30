@@ -41,6 +41,7 @@ VALIGN_OUT = {"top": "TOP", "middle": "CENTER", "bottom": "BOTTOM"}
 HALIGN_IN = {"LEFT": "left", "CENTER": "center", "RIGHT": "right", "INSIDE": "left", "OUTSIDE": "right"}
 HALIGN_OUT = {"left": "LEFT", "center": "CENTER", "right": "RIGHT", "justify": "LEFT"}
 EFFECTS = {"REAL_PIC": "real", "GRAY_SCALE": "gray", "BLACK_WHITE": "bw"}
+FLOAT_WRAPS = ("behind", "front", "square")   # 문단에 붙어 떠 있는 그림
 WRAP_IN = {"TOP_AND_BOTTOM": "block", "SQUARE": "square", "TIGHT": "square", "THROUGH": "square",
            "BEHIND_TEXT": "behind", "IN_FRONT_OF_TEXT": "front"}
 HC = "http://www.hancom.co.kr/hwpml/2011/core"
@@ -683,19 +684,26 @@ class Reader:
         self.hdr, self.ix = hdr, ix
 
     def blocks(self, paras):
+        """문단과 그 안의 개체를 블록 목록으로. 글 뒤/앞·어울림 그림은 붙어 있는 문단의 '앞'에 둔다
+        (한글은 그 문단의 윗변을 기준으로 위치를 재므로, 화면에서도 문단 앞에 그려야 같은 자리에 온다)."""
         out = []
         for p in paras:
             pm = self.para(p)
-            out.append(pm)
+            floats, after = [], []
             for run in children(p, "run"):
                 for c in run:
                     n = lname(c)
                     if n == "tbl":
-                        out.append(self.table(c))
+                        after.append(self.table(c))
                     elif n == "pic":
                         im = self.image(c)
                         im["align"] = pm["align"] if im["wrap"] == "inline" else im.pop("halign", "left")
-                        out.append(im)
+                        (floats if im["wrap"] in FLOAT_WRAPS else after).append(im)
+            if floats and not after and pm.get("anchor"):
+                pm.pop("anchor")   # 떠 있는 그림만 담은 문단은 빈 줄로 그대로 보인다
+            out += floats
+            out.append(pm)
+            out += after
         return out
 
     def para(self, p):
@@ -906,13 +914,17 @@ class Writer:
             paras[0].remove(l)
 
     def container(self, blocks):
-        groups = []
+        groups, pending = [], []   # pending: 다음 문단에 붙일 떠 있는 그림들
         for b in blocks or []:
             if not isinstance(b, dict):
                 continue
             t = b.get("type")
+            if t == "image" and b.get("wrap") in FLOAT_WRAPS:
+                pending.append(b)
+                continue
             if t == "p":
-                groups.append([b, []])
+                groups.append([b, pending])
+                pending = []
             elif t in ("table", "image"):
                 g = groups[-1] if groups else None
                 src = b.get("src")
@@ -925,7 +937,14 @@ class Writer:
                         wrap.update({k: v for k, v in b["apara"].items() if k in ("align", "ls", "ml", "mr", "ti", "sb", "sa", "pb")})
                     if g and g[0].get("src") is not None:
                         wrap["tpl"] = g[0]["src"]
-                    groups.append([wrap, [b]])
+                    groups.append([wrap, pending + [b]])
+                    pending = []
+        if pending:   # 뒤에 문단이 없으면 빈 문단을 만들어 붙인다
+            g = groups[-1] if groups else None
+            wrap = {"type": "p", "runs": []}
+            if g and g[0].get("src") is not None:
+                wrap["tpl"] = g[0]["src"]
+            groups.append([wrap, pending])
         return [self.para(p, objs) for p, objs in groups]
 
     # --- 문단
