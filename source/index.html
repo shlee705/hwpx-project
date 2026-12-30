@@ -77,7 +77,8 @@
   .ribbon { background: #fff; min-height: 86px; }
   .panel { display: none; align-items: stretch; padding: 6px 8px 2px; gap: 0; flex-wrap: wrap; }
   .panel.on { display: flex; }
-  .grp { display: flex; flex-direction: column; padding: 0 10px; border-right: 1px solid #eceef2; }
+  .grp { display: flex; flex-direction: column; padding: 0 7px; border-right: 1px solid #eceef2; }
+  .top [hidden] { display: none !important; }
   .grp:last-child { border-right: 0; }
   .gbody { display: flex; flex-direction: column; gap: 3px; flex: 1; justify-content: center; }
   .gbody.row1 { flex-direction: row; align-items: center; gap: 4px; }
@@ -96,6 +97,24 @@
   .tb.eff .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .tb.wrapbtn svg { width: 36px; height: 28px; stroke-width: 1.4; }
   .tb.eff.on, .tb.wrapbtn.on { background: #dde6fb; border-color: #8fa9ea; }
+  .tb.icon2 { flex-direction: column; height: 60px; min-width: 48px; font-size: 11px; gap: 3px; padding: 3px 3px; }
+  .tb.icon2 svg { width: 30px; height: 26px; stroke-width: 1.4; }
+  .tb.tsty { flex-direction: column; height: 60px; min-width: 46px; font-size: 11px; gap: 3px; padding: 3px 2px; }
+  .tstyles { gap: 1px !important; }
+  .ts { width: 40px; height: 30px; display: block; border-radius: 2px;
+        background-image: linear-gradient(#0000 0 0); background-size: 100% 100%; }
+  .ts-basic  { background: linear-gradient(#000,#000) 0 33%/100% 1px no-repeat, linear-gradient(#000,#000) 0 66%/100% 1px no-repeat,
+               linear-gradient(90deg,#000,#000) 50% 0/1px 100% no-repeat, #fff; border: 1px solid #000; }
+  .ts-header { background: linear-gradient(#e7ecf5,#e7ecf5) 0 0/100% 33% no-repeat, linear-gradient(#000,#000) 0 33%/100% 1px no-repeat,
+               linear-gradient(#000,#000) 0 66%/100% 1px no-repeat, linear-gradient(90deg,#000,#000) 50% 0/1px 100% no-repeat, #fff; border: 1px solid #000; }
+  .ts-blue   { background: linear-gradient(#2b5fd9,#2b5fd9) 0 0/100% 33% no-repeat, linear-gradient(#8fa9ea,#8fa9ea) 0 66%/100% 1px no-repeat,
+               linear-gradient(90deg,#8fa9ea,#8fa9ea) 50% 0/1px 100% no-repeat, #fff; border: 1px solid #8fa9ea; }
+  .ts-stripe { background: linear-gradient(#dfe5ef,#dfe5ef) 0 0/100% 33% no-repeat, linear-gradient(#f3f5f9,#f3f5f9) 0 66%/100% 34% no-repeat,
+               linear-gradient(90deg,#c8ccd4,#c8ccd4) 50% 0/1px 100% no-repeat, #fff; border: 1px solid #c8ccd4; }
+  .ts-outer  { background: linear-gradient(#f1f3f5,#f1f3f5) 0 0/100% 33% no-repeat, linear-gradient(#000,#000) 0 33%/100% 1px no-repeat,
+               linear-gradient(#000,#000) 0 66%/100% 1px no-repeat, linear-gradient(90deg,#000,#000) 50% 0/1px 100% no-repeat, #fff; border: 2px solid #000; }
+  .ts-none   { background: repeating-linear-gradient(90deg,#c8ccd4 0 2px,#0000 2px 4px) 0 33%/100% 1px no-repeat,
+               repeating-linear-gradient(90deg,#c8ccd4 0 2px,#0000 2px 4px) 0 66%/100% 1px no-repeat, #fff; border: 1px dashed #c8ccd4; }
   svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   /* ---------- 문서 영역 */
   #scroll { flex: 1; overflow: auto; padding: 24px 12px 80px; }
@@ -118,6 +137,7 @@
   .page table.tbl td.cur { outline: 2px solid rgba(43,95,217,.35); outline-offset: -2px; }
   .page table.tbl td.csel { box-shadow: inset 0 0 0 9999px rgba(43,95,217,.16); }
   .page table.tbl td.colres { cursor: col-resize; }
+  .page table.tbl td.rowres { cursor: row-resize; }
   .page figure.img.floating.sel img { cursor: move; }
   #bPaint.on { background: #ffe8a3; border-color: #e0b84a; }
   body.painting .page { cursor: copy; }
@@ -301,24 +321,62 @@
     </div>
     <!-- 표 (표 안을 누르면 나타남) -->
     <div class="panel" data-panel="table" id="tableBar">
-      <div class="grp"><div class="gbody">
-        <div class="ln"><button class="tb" data-t="rowAbove">위에 줄</button><button class="tb" data-t="rowBelow">아래에 줄</button><button class="tb" data-t="colLeft">왼쪽에 칸</button><button class="tb" data-t="colRight">오른쪽에 칸</button></div>
-        <div class="ln"><button class="tb" data-t="delRow">줄 지우기</button><button class="tb" data-t="delCol">칸 지우기</button><button class="tb" data-t="delTable">표 지우기</button></div>
+      <div class="grp"><div class="gbody row1">
+        <button class="tb big" id="bTableProps" title="표 너비·정렬·안쪽 여백·줄 높이"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 10h18M9 4v16"/><circle cx="17" cy="16" r="3" fill="#fff"/></svg><span>표 속성</span></button>
+        <div class="sliders">
+          <button class="tb" data-tsel="row" title="커서가 있는 줄 전체 고르기">줄 선택</button>
+          <button class="tb" data-tsel="col" title="커서가 있는 칸(세로) 전체 고르기">칸 선택</button>
+          <button class="tb" data-tsel="all" title="표 전체 고르기">표 전체</button>
+        </div>
+      </div><div class="glabel">표·선택</div></div>
+      <div class="grp"><div class="gbody row1">
+        <button class="tb icon2" data-t="rowAbove" title="위에 줄 넣기"><svg viewBox="0 0 28 24"><rect x="3" y="11" width="22" height="10" rx="1"/><path d="M3 16h22M10 11v10M18 11v10"/><path d="M14 2v7M10.5 5.5h7" stroke="#2f9e44" stroke-width="2.2"/></svg><span>위에 줄</span></button>
+        <button class="tb icon2" data-t="rowBelow" title="아래에 줄 넣기"><svg viewBox="0 0 28 24"><rect x="3" y="3" width="22" height="10" rx="1"/><path d="M3 8h22M10 3v10M18 3v10"/><path d="M14 15v7M10.5 18.5h7" stroke="#2f9e44" stroke-width="2.2"/></svg><span>아래에 줄</span></button>
+        <button class="tb icon2" data-t="colLeft" title="왼쪽에 칸 넣기"><svg viewBox="0 0 28 24"><rect x="12" y="3" width="13" height="18" rx="1"/><path d="M18.5 3v18M12 9h13M12 15h13"/><path d="M6 8v8M2 12h8" stroke="#2f9e44" stroke-width="2.2"/></svg><span>왼쪽에 칸</span></button>
+        <button class="tb icon2" data-t="colRight" title="오른쪽에 칸 넣기"><svg viewBox="0 0 28 24"><rect x="3" y="3" width="13" height="18" rx="1"/><path d="M9.5 3v18M3 9h13M3 15h13"/><path d="M22 8v8M18 12h8" stroke="#2f9e44" stroke-width="2.2"/></svg><span>오른쪽에 칸</span></button>
+        <div class="sliders">
+          <button class="tb" data-t="delRow" title="줄 지우기">✕ 줄 지우기</button>
+          <button class="tb" data-t="delCol" title="칸 지우기">✕ 칸 지우기</button>
+          <button class="tb" data-t="delTable" title="표 지우기">✕ 표 지우기</button>
+        </div>
       </div><div class="glabel">줄·칸</div></div>
+      <div class="grp"><div class="gbody row1">
+        <button class="tb icon2" data-t="mergeSel" title="드래그로 고른 여러 칸을 하나로 (M)"><svg viewBox="0 0 28 24"><rect x="3" y="4" width="22" height="16" rx="1"/><path d="M14 4v4M14 16v4"/><path d="M8 12h12M17 9l3 3-3 3M11 9l-3 3 3 3"/></svg><span>칸 합치기</span></button>
+        <button class="tb icon2" id="bSplitN" title="한 칸을 여러 줄·칸으로 나누기 (S)"><svg viewBox="0 0 28 24"><rect x="3" y="4" width="22" height="16" rx="1"/><path d="M14 4v16M3 12h22" stroke-dasharray="2 2"/></svg><span>칸 나누기</span></button>
+        <div class="sliders">
+          <button class="tb" data-t="mergeRight" title="오른쪽 칸과 합치기">→ 옆 칸과</button>
+          <button class="tb" data-t="mergeDown" title="아래 칸과 합치기">↓ 아래 칸과</button>
+          <button class="tb" data-t="split" title="합친 칸을 원래대로">합친 칸 풀기</button>
+        </div>
+      </div><div class="glabel">합치기·나누기</div></div>
+      <div class="grp"><div class="gbody row1 tstyles">
+        <button class="tb tsty" data-tstyle="basic" title="기본"><span class="ts ts-basic"></span><span>기본</span></button>
+        <button class="tb tsty" data-tstyle="header" title="머리행 강조"><span class="ts ts-header"></span><span>머리행</span></button>
+        <button class="tb tsty" data-tstyle="blue" title="파란 머리행"><span class="ts ts-blue"></span><span>파란색</span></button>
+        <button class="tb tsty" data-tstyle="stripe" title="줄무늬"><span class="ts ts-stripe"></span><span>줄무늬</span></button>
+        <button class="tb tsty" data-tstyle="outer" title="바깥 굵게"><span class="ts ts-outer"></span><span>바깥 굵게</span></button>
+        <button class="tb tsty" data-tstyle="none" title="선 없음"><span class="ts ts-none"></span><span>선 없음</span></button>
+      </div><div class="glabel">표 스타일</div></div>
       <div class="grp"><div class="gbody">
-        <div class="ln"><button class="tb" data-t="mergeSel" title="드래그로 고른 여러 칸을 하나로 합치기 (M)">고른 칸 합치기</button><button class="tb" data-t="split" title="합친 칸 나누기">칸 나누기</button></div>
-        <div class="ln"><button class="tb" data-t="mergeRight" title="오른쪽 칸과 합치기">→ 합치기</button><button class="tb" data-t="mergeDown" title="아래 칸과 합치기">↓ 합치기</button></div>
-      </div><div class="glabel">합치기</div></div>
-      <div class="grp"><div class="gbody">
-        <div class="ln"><select id="bdMode" title="테두리 적용 위치"><option value="all">모든 테두리</option><option value="outer">바깥 테두리</option><option value="inner">안쪽 테두리</option><option value="top">위 테두리</option><option value="bottom">아래 테두리</option><option value="left">왼쪽 테두리</option><option value="right">오른쪽 테두리</option><option value="none">테두리 없음</option></select>
-          <select id="bdLine" title="선 모양"><option value="SOLID|0.12 mm">실선 (가는)</option><option value="SOLID|0.4 mm">실선 (굵은)</option><option value="SOLID|0.7 mm">실선 (아주 굵은)</option><option value="DASH|0.12 mm">파선</option><option value="DOT|0.12 mm">점선</option><option value="DOUBLE_SLIM|0.5 mm">이중선</option></select></div>
-        <div class="ln"><input type="color" id="bdColor" value="#000000" title="선 색" class="colorin"><button class="tb" id="bBorder" title="고른 칸에 테두리 적용">테두리 적용</button>
+        <div class="ln">
+          <button class="tb" data-bp="all" title="모든 테두리"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16"/><path d="M12 4v16M4 12h16"/></svg></button>
+          <button class="tb" data-bp="outer" title="바깥 테두리"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" stroke-width="2.4"/><path d="M12 4v16M4 12h16" stroke-dasharray="1.5 2" stroke-width="1"/></svg></button>
+          <button class="tb" data-bp="inner" title="안쪽 테두리"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" stroke-dasharray="1.5 2" stroke-width="1"/><path d="M12 4v16M4 12h16" stroke-width="2.4"/></svg></button>
+          <button class="tb" data-bp="none" title="테두리 없음"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" stroke-dasharray="1.5 2" stroke-width="1"/><path d="M12 4v16M4 12h16" stroke-dasharray="1.5 2" stroke-width="1"/></svg></button>
+          <select id="bdMode" title="테두리 적용 위치" hidden><option value="all">모든 테두리</option><option value="outer">바깥 테두리</option><option value="inner">안쪽 테두리</option><option value="top">위 테두리</option><option value="bottom">아래 테두리</option><option value="left">왼쪽 테두리</option><option value="right">오른쪽 테두리</option><option value="none">테두리 없음</option></select>
+          <button class="tb" data-bp="top" title="위 테두리"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" stroke-dasharray="1.5 2" stroke-width="1"/><path d="M4 4h16" stroke-width="2.4"/></svg></button>
+          <button class="tb" data-bp="bottom" title="아래 테두리"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" stroke-dasharray="1.5 2" stroke-width="1"/><path d="M4 20h16" stroke-width="2.4"/></svg></button>
+        </div>
+        <div class="ln"><select id="bdLine" title="선 모양 (테두리 단추보다 먼저 고르기)" style="width:112px"><option value="SOLID|0.12 mm">실선 (가는)</option><option value="SOLID|0.4 mm">실선 (굵은)</option><option value="SOLID|0.7 mm">실선 (아주 굵은)</option><option value="DASH|0.12 mm">점선</option><option value="LONG_DASH|0.12 mm">파선</option><option value="DOUBLE_SLIM|0.5 mm">이중선</option></select>
+          <input type="color" id="bdColor" value="#000000" title="선 색" class="colorin"><button class="tb" id="bBorder" title="고른 칸에 테두리 적용" hidden>테두리 적용</button>
           <button class="tb colorbtn" id="bCellBg" title="칸 배경색">칸 색<span class="bar" id="cellBar" style="background:#d0ebff"></span></button><button class="tb arrow" id="bCellPick" title="칸 배경색 고르기">▼</button></div>
       </div><div class="glabel">테두리·배경</div></div>
       <div class="grp"><div class="gbody">
-        <div class="ln"><span class="lbl">칸 안</span><button class="tb" data-va="top" title="칸 안 위쪽 정렬">⤒</button><button class="tb" data-va="middle" title="칸 안 가운데 정렬">↕</button><button class="tb" data-va="bottom" title="칸 안 아래쪽 정렬">⤓</button></div>
-        <div class="ln"><span class="lbl">표</span><button class="tb" data-ta="left" title="표 왼쪽 정렬">◧</button><button class="tb" data-ta="center" title="표 가운데 정렬">▣</button><button class="tb" data-ta="right" title="표 오른쪽 정렬">◨</button><button class="tb" data-t="evenCols">너비 같게</button></div>
-      </div><div class="glabel">정렬</div></div>
+        <div class="ln"><span class="lbl">가로</span><button class="tb" data-ha="left" title="칸 안 왼쪽"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h16"/></svg></button><button class="tb" data-ha="center" title="칸 안 가운데"><svg viewBox="0 0 24 24"><path d="M4 7h16M7 12h10M4 17h16"/></svg></button><button class="tb" data-ha="right" title="칸 안 오른쪽"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 12h10M4 17h16"/></svg></button>
+          <span class="lbl">세로</span><button class="tb" data-va="top" title="칸 안 위쪽">⤒</button><button class="tb" data-va="middle" title="칸 안 가운데">↕</button><button class="tb" data-va="bottom" title="칸 안 아래쪽">⤓</button></div>
+        <div class="ln"><span class="lbl">표</span><button class="tb" data-ta="left" title="표 왼쪽 정렬">◧</button><button class="tb" data-ta="center" title="표 가운데 정렬">▣</button><button class="tb" data-ta="right" title="표 오른쪽 정렬">◨</button>
+          <button class="tb" data-t="evenCols" title="칸 너비를 모두 같게">너비 같게</button><button class="tb" id="bEvenRows" title="줄 높이를 모두 같게">높이 같게</button></div>
+      </div><div class="glabel">정렬·크기</div></div>
     </div>
     <!-- 그림 (그림을 누르면 나타남) -->
     <div class="panel" data-panel="image" id="imageBar">
@@ -381,7 +439,8 @@
 </div>
 
 <!-- 팝업 -->
-<div class="pop" id="tablePop"><div class="grid" id="grid"></div><div class="cap" id="gridCap">표 크기 선택</div></div>
+<div class="pop" id="tablePop"><div class="grid" id="grid"></div><div class="cap" id="gridCap">표 크기 선택</div>
+  <div class="more"><button class="btn" id="bTableDlg" style="width:100%">줄·칸 수를 직접 입력…</button></div></div>
 <div class="pop" id="colorPop"><div class="swatches" id="swatches"></div>
   <div class="more"><button class="btn" id="colorNone">없음</button><button class="btn" id="colorMore">다른 색…</button></div>
   <input type="color" id="colorInput" style="position:absolute;opacity:0;width:0;height:0">
@@ -430,6 +489,65 @@
   </div>
   <div class="foot"><button class="btn" data-close>닫기</button><button class="btn primary" id="fontDlgOpen">다운로드 페이지 열기</button></div>
 </dialog>
+
+<!-- 표 속성 -->
+<dialog id="tableDlg">
+  <h3>표 속성</h3>
+  <div class="body">
+    <label>표 너비</label><div class="full" style="grid-column: 2 / -1"><input class="txt" type="number" step="0.5" id="tpW" style="width:90px"> mm &nbsp; <button class="btn" id="tpFit" type="button">쪽 너비에 맞춤</button> &nbsp; <label><input type="checkbox" id="tpEven"> 칸 너비 모두 같게</label></div>
+    <label>표 정렬</label><div class="full" style="grid-column: 2 / -1"><label><input type="radio" name="tpA" value="left"> 왼쪽</label> &nbsp; <label><input type="radio" name="tpA" value="center"> 가운데</label> &nbsp; <label><input type="radio" name="tpA" value="right"> 오른쪽</label></div>
+    <label>칸 안쪽 여백</label><div class="full" style="grid-column: 2 / -1">좌우 <input class="txt" type="number" step="0.1" min="0" id="tpPX" style="width:70px"> mm &nbsp; 위아래 <input class="txt" type="number" step="0.1" min="0" id="tpPY" style="width:70px"> mm</div>
+    <label>줄 높이</label><div class="full" style="grid-column: 2 / -1"><input class="txt" type="number" step="0.5" min="0" id="tpH" style="width:90px" placeholder="그대로"> mm <span class="hint">(비우면 그대로, 값을 넣으면 모든 줄을 이 높이로)</span></div>
+  </div>
+  <div class="foot"><button class="btn" data-close>취소</button><button class="btn primary" id="tpOk">적용</button></div>
+</dialog>
+
+<!-- 셀 나누기 -->
+<dialog id="splitDlg">
+  <h3>칸 나누기</h3>
+  <div class="body">
+    <label>줄 수</label><input class="txt" type="number" min="1" max="50" id="spR" value="1">
+    <label>칸 수</label><input class="txt" type="number" min="1" max="50" id="spC" value="2">
+    <div class="hint full">커서가 있는 칸을 위 개수만큼 나눕니다. 예: 줄 1, 칸 2 → 좌우 두 칸.</div>
+  </div>
+  <div class="foot"><button class="btn" data-close>취소</button><button class="btn primary" id="spOk">나누기</button></div>
+</dialog>
+
+<!-- 표 만들기 -->
+<dialog id="tableNewDlg">
+  <h3>표 만들기</h3>
+  <div class="body">
+    <label>줄 수</label><input class="txt" type="number" min="1" max="100" id="tnR" value="3">
+    <label>칸 수</label><input class="txt" type="number" min="1" max="30" id="tnC" value="3">
+    <label>스타일</label><select id="tnS" class="full" style="grid-column: 2 / -1"><option value="basic">기본</option><option value="header">머리행 강조</option><option value="blue">파란 머리행</option><option value="stripe">줄무늬</option><option value="outer">바깥 굵게</option><option value="none">선 없음</option></select>
+  </div>
+  <div class="foot"><button class="btn" data-close>취소</button><button class="btn primary" id="tnOk">만들기</button></div>
+</dialog>
+
+<!-- 표 오른쪽 클릭 메뉴 -->
+<div class="menu ctxmenu" id="tblMenu">
+  <button class="mi" data-tm="t:rowAbove"><span>위에 줄 넣기</span><kbd></kbd></button>
+  <button class="mi" data-tm="t:rowBelow"><span>아래에 줄 넣기</span><kbd></kbd></button>
+  <button class="mi" data-tm="t:colLeft"><span>왼쪽에 칸 넣기</span><kbd></kbd></button>
+  <button class="mi" data-tm="t:colRight"><span>오른쪽에 칸 넣기</span><kbd></kbd></button>
+  <hr>
+  <button class="mi" data-tm="t:mergeSel"><span>고른 칸 합치기</span><kbd>M</kbd></button>
+  <button class="mi" data-tm="split"><span>칸 나누기…</span><kbd>S</kbd></button>
+  <hr>
+  <button class="mi" data-tm="sel:row"><span>줄 선택</span><kbd></kbd></button>
+  <button class="mi" data-tm="sel:col"><span>칸 선택</span><kbd></kbd></button>
+  <button class="mi" data-tm="sel:all"><span>표 전체 선택</span><kbd></kbd></button>
+  <hr>
+  <button class="mi" data-tm="bp:all"><span>모든 테두리</span><kbd></kbd></button>
+  <button class="mi" data-tm="bp:none"><span>테두리 없음</span><kbd></kbd></button>
+  <button class="mi" data-tm="bg"><span>칸 색 칠하기</span><kbd></kbd></button>
+  <hr>
+  <button class="mi" data-tm="t:delRow"><span>줄 지우기</span><kbd></kbd></button>
+  <button class="mi" data-tm="t:delCol"><span>칸 지우기</span><kbd></kbd></button>
+  <button class="mi" data-tm="t:delTable"><span>표 지우기</span><kbd></kbd></button>
+  <hr>
+  <button class="mi" data-tm="props"><span>표 속성…</span><kbd></kbd></button>
+</div>
 
 <!-- 그림 속성 -->
 <dialog id="picDlg">
@@ -769,7 +887,7 @@ function renderTable(b) {
       if (c.pad) td.dataset.pad = JSON.stringify(c.pad);
       const pad = c.pad || b.pad;   // HWPUNIT → px
       if (pad) { const [l, r, t, bt] = pad.map(v => (v / 75).toFixed(2) + 'px'); td.style.padding = `${t} ${r} ${bt} ${l}`; }
-      if (c.h) td.dataset.h = c.h;
+      if (c.h) { td.dataset.h = c.h; td.style.height = c.h + 'px'; }
       renderBlocks(c.paras, td);
     }
   }
@@ -1895,6 +2013,7 @@ let colDrag = null;
 $('#doc').addEventListener('mousedown', e => {
   const td = e.target.closest?.('td');
   if (!td || !inEditor(td)) { clearCellSel(); return; }
+  if (td.classList.contains('rowres')) return;   // 줄 높이 끌기는 아래 처리기에서
   if (td.classList.contains('colres')) {
     e.preventDefault(); e.stopPropagation();
     withMerged(td.closest('.page'), () => {});
@@ -2031,6 +2150,7 @@ document.addEventListener('keydown', e => {
   if (e.altKey && !e.ctrlKey && e.key.toLowerCase() === 'l' && inEditor(getSelection().anchorNode)) { e.preventDefault(); openCharDlg(); }
   if (e.altKey && e.shiftKey && (e.key.toLowerCase() === 'n' || e.key.toLowerCase() === 'w')) { e.preventDefault(); stepSpacing(e.key.toLowerCase() === 'n' ? -5 : 5); }
   if (cellSel && !e.ctrlKey && !e.altKey && e.key.toLowerCase() === 'm' && !e.isComposing) { e.preventDefault(); $('[data-t="mergeSel"]').click(); }
+  if (cellSel && !e.ctrlKey && !e.altKey && e.key.toLowerCase() === 's' && !e.isComposing) { e.preventDefault(); placeCaret(cellSel.cells[0].querySelector('p') || cellSel.cells[0]); clearCellSel(); $('#bSplitN').click(); }
   if (cellSel && (e.key === 'Delete' || e.key === 'Backspace')) {   // 고른 칸들의 내용 지우기
     e.preventDefault(); cellSel.cells.forEach(td => { td.innerHTML = ''; td.appendChild(emptyP()); }); markDirty();
   }
@@ -2783,6 +2903,229 @@ imgMenu.addEventListener('click', e => {
   else if (k === 'dup') duplicateImage(f);
   else if (k === 'reset') imgSet({ effect: 'real', bright: 0, contrast: 0, flipH: 0, flipV: 0 });
   else if (k === 'del') removeSelected();
+});
+
+// ============================================================ 표: 더 쓰기 쉽게
+// 작업 전에 쪽 경계로 잘린 표를 합치고, 현재 칸/표를 돌려준다
+function tableCtx() {
+  if (curCell()) withMerged(curCell().closest('.page'), () => {});
+  const td = curCell(); if (!td) return null;
+  return { td, t: td.closest('table') };
+}
+// --- 선택: 줄 / 칸 / 표 전체
+function selectRect(t, r0, r1, c0, c1) {
+  const g = tableGrid(t), set = new Set();
+  for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (g[r]?.[c]) set.add(g[r][c]);
+  const cells = [...set]; if (!cells.length) return;
+  clearCellSel();
+  if (cells.length === 1) { placeCaret(cells[0].querySelector('p') || cells[0]); return; }
+  const R = rectOf(t, cells); cellSel = { t, ...R }; R.cells.forEach(x => x.classList.add('csel'));
+}
+function selectPart(kind) {
+  const c = tableCtx(); if (!c) return; const { td, t } = c, g = tableGrid(t);
+  if (kind === 'row') selectRect(t, td._r, td._r + td.rowSpan - 1, 0, g.cols - 1);
+  else if (kind === 'col') selectRect(t, 0, t.rows.length - 1, td._c, td._c + td.colSpan - 1);
+  else selectRect(t, 0, t.rows.length - 1, 0, g.cols - 1);
+}
+// --- 셀 나누기: 한 칸을 R줄 × C칸으로 (한글의 셀 나누기)
+function splitCols(t, td, C) {
+  let g = tableGrid(t);
+  if (td.colSpan < C) {   // 칸이 모자라면 표에 세로 칸을 더 만들고, 같은 열을 지나는 다른 칸은 넓힌다
+    const add = C - td.colSpan, edge = td._c + td.colSpan - 1, seen = new Set();
+    for (let r = 0; r < g.length; r++) { const x = g[r]?.[edge]; if (x && x !== td && !seen.has(x)) { seen.add(x); x.colSpan += add; } }
+    td.colSpan += add;
+    g = tableGrid(t);
+  }
+  const total = td.colSpan, base = Math.floor(total / C), extra = total % C;
+  const w = cellWidth(td), tr = td.parentElement;
+  let after = td;
+  for (let i = 0; i < C; i++) {
+    const span = base + (i < extra ? 1 : 0);
+    if (i === 0) { td.colSpan = span; if (w) td.style.width = Math.round(w * span / total) + 'px'; continue; }
+    const n = newCell(td); n.colSpan = span; n.rowSpan = td.rowSpan; copyCellLook(td, n);
+    if (w) n.style.width = Math.round(w * span / total) + 'px';
+    after.after(n); after = n;
+  }
+}
+function splitRows(t, td, R) {
+  let g = tableGrid(t);
+  if (td.rowSpan < R) {   // 줄이 모자라면 표에 줄을 더 만들고, 같은 줄을 지나는 다른 칸은 길게
+    const add = R - td.rowSpan, edge = td._r + td.rowSpan - 1, seen = new Set();
+    for (let c = 0; c < g.cols; c++) { const x = g[edge]?.[c]; if (x && x !== td && !seen.has(x)) { seen.add(x); x.rowSpan += add; } }
+    const ref = t.rows[edge];
+    for (let k = 0; k < add; k++) ref.after(document.createElement('tr'));
+    td.rowSpan += add;
+    g = tableGrid(t);
+  }
+  const total = td.rowSpan, base = Math.floor(total / R), extra = total % R;
+  let r = td._r;
+  const h = +td.dataset.h || 0;
+  for (let i = 0; i < R; i++) {
+    const span = base + (i < extra ? 1 : 0);
+    if (i === 0) { td.rowSpan = span; if (h) setRowH(td, h * span / total); r += span; continue; }
+    const n = newCell(td); n.rowSpan = span; n.colSpan = td.colSpan; copyCellLook(td, n);
+    if (td.style.width) n.style.width = td.style.width;
+    if (h) setRowH(n, h * span / total);
+    insertCellAt(t.rows[r], n, td._c - 0.5); tableGrid(t);
+    r += span;
+  }
+}
+function copyCellLook(from, to) {
+  for (const k of ['bf', 'bd', 'pad']) if (from.dataset[k]) to.dataset[k] = from.dataset[k];
+  if (from.style.backgroundColor) to.style.backgroundColor = from.style.backgroundColor;
+  if (from.style.verticalAlign) to.style.verticalAlign = from.style.verticalAlign;
+  if (from.style.padding) to.style.padding = from.style.padding;
+  if (to.dataset.bd) applyCellBorders(to);
+}
+function splitCell(R, C) {
+  const c = tableCtx(); if (!c) return; const { td, t } = c;
+  if (C > 1) {
+    splitCols(t, td, C);
+    const pieces = []; for (let n = td, i = 0; n && i < C; n = n.nextElementSibling, i++) pieces.push(n);
+    if (R > 1) pieces.forEach(p => splitRows(t, p, R));
+  } else if (R > 1) splitRows(t, td, R);
+  fillHoles(t); compactRows(t);
+  placeCaret(td.querySelector('p') || td); markDirty(); updateToolbar();
+}
+// --- 높이: 줄 높이 설정 / 같게
+function setRowH(td, px) { px = Math.max(8, Math.round(px * 100) / 100); td.dataset.h = px; td.style.height = px + 'px'; }
+function evenHeights(t) {
+  const g = tableGrid(t), R = t.rows.length;
+  const total = t.getBoundingClientRect().height / ((+$('#zoom').value || 100) / 100), h = total / R;
+  $$('td', t).forEach(x => setRowH(x, h * x.rowSpan));
+}
+// --- 칸 안 가로 정렬 (고른 칸의 모든 문단)
+function cellTextAlign(a) { targetCells().forEach(td => $$('p', td).forEach(p => p.style.textAlign = a)); markDirty(); }
+// --- 칸 글자에 서식 입히기 (표 스타일용)
+function styleCellText(td, props) {
+  for (const p of $$('p', td)) {
+    setStyles(p, props);   // 빈 칸에 새로 칠 글자도 같은 서식
+    for (const s of $$('span', p)) for (const k of Object.keys(props)) s.style[k] = '';
+  }
+}
+// --- 표 스타일
+const THIN = 'SOLID|0.12 mm|', THICK = 'SOLID|0.4 mm|', NONE = 'NONE|0.12 mm|#000000';
+const TABLE_STYLES = {
+  basic:   { name: '기본', line: THIN + '#000000' },
+  header:  { name: '머리행 강조', line: THIN + '#000000', headBg: '#e7ecf5', headBold: true },
+  blue:    { name: '파란 머리행', line: THIN + '#8fa9ea', headBg: '#2b5fd9', headBold: true, headColor: '#ffffff' },
+  stripe:  { name: '줄무늬', line: THIN + '#c8ccd4', headBg: '#dfe5ef', headBold: true, stripe: '#f3f5f9' },
+  outer:   { name: '바깥 굵게', line: THIN + '#000000', outer: THICK + '#000000', headBg: '#f1f3f5', headBold: true },
+  none:    { name: '선 없음', line: NONE },
+};
+function applyTableStyle(key) {
+  const c = tableCtx(); if (!c) return; const { t } = c, S = TABLE_STYLES[key]; if (!S) return;
+  const g = tableGrid(t), R = t.rows.length, C = g.cols, prev = TABLE_STYLES[t.dataset.tstyle];
+  for (const td of $$('td', t)) {
+    const top = td._r === 0, bottom = td._r + td.rowSpan - 1 === R - 1, left = td._c === 0, right = td._c + td.colSpan - 1 === C - 1;
+    const o = S.outer || S.line;
+    td.dataset.bd = JSON.stringify({ t: top ? o : S.line, b: bottom ? o : S.line, l: left ? o : S.line, r: right ? o : S.line });
+    applyCellBorders(td);
+    const isHead = td._r === 0 && R > 1;
+    td.style.backgroundColor = isHead && S.headBg ? S.headBg : (S.stripe && td._r % 2 === 0 && td._r > 0 ? S.stripe : '');
+    if (isHead && (S.headBold || S.headColor)) {
+      styleCellText(td, { fontWeight: S.headBold ? 'bold' : '', color: S.headColor || '' });
+      $$('p', td).forEach(p => p.style.textAlign = 'center');
+    } else if (isHead && prev && (prev.headBold || prev.headColor)) styleCellText(td, { fontWeight: '', color: '' });
+  }
+  t.dataset.tstyle = key; markDirty();
+}
+// --- 테두리 빠른 단추 (모양·색은 왼쪽 선택칸 값)
+function borderPreset(mode) { $('#bdMode').value = mode; $('#bBorder').click(); }
+
+// --- 표 속성 창
+function openTableDlg() {
+  const c = tableCtx(); if (!c) return; const { t } = c;
+  const z = (+$('#zoom').value || 100) / 100, wpx = t.getBoundingClientRect().width / z;
+  $('#tpW').value = (wpx / PX_MM).toFixed(1);
+  const a = t.dataset.align || t.dataset.anchorAlign || 'left';
+  $$('#tableDlg [name=tpA]').forEach(r => r.checked = r.value === (a === 'justify' ? 'left' : a));
+  const pad = t.dataset.pad ? JSON.parse(t.dataset.pad) : [510, 510, 141, 141];
+  $('#tpPX').value = (pad[0] / 7200 * 25.4).toFixed(1); $('#tpPY').value = (pad[2] / 7200 * 25.4).toFixed(1);
+  $('#tpH').value = ''; $('#tpEven').checked = false;
+  $('#tableDlg').dataset.for = '1'; tableDlgTarget = t; $('#tableDlg').showModal();
+}
+let tableDlgTarget = null;
+$('#tpFit').onclick = () => { const t = tableDlgTarget; if (!t) return; const box = t.parentElement; const w = box.tagName === 'TD' ? box.clientWidth - 16 : +box.closest('.page').dataset.tw; $('#tpW').value = (w / PX_MM).toFixed(1); };
+$('#tpOk').onclick = () => {
+  const t = tableDlgTarget; if (!t) return;
+  const z = (+$('#zoom').value || 100) / 100, cur = t.getBoundingClientRect().width / z, want = Math.max(20, (+$('#tpW').value || 0) * PX_MM);
+  const g = tableGrid(t);
+  if ($('#tpEven').checked) { const w = want / g.cols; $$('td', t).forEach(x => x.style.width = Math.round(w * x.colSpan) + 'px'); }
+  else if (Math.abs(want - cur) > 1) { const k = want / cur; $$('td', t).forEach(x => x.style.width = Math.round((cellWidth(x) || x.offsetWidth) * k) + 'px'); }
+  const a = $('#tableDlg [name=tpA]:checked')?.value || 'left';
+  if (t.dataset.anchor != null && !t.dataset.align) t.dataset.anchorAlign = a; else t.dataset.align = a;
+  applyTableAlign(t);
+  const mm2hu = mm => Math.round((+mm || 0) * 7200 / 25.4);
+  const pad = [mm2hu($('#tpPX').value), mm2hu($('#tpPX').value), mm2hu($('#tpPY').value), mm2hu($('#tpPY').value)];
+  t.dataset.pad = JSON.stringify(pad);
+  const [l, r, tp, b] = pad.map(v => (v / 75).toFixed(2) + 'px');
+  $$('td', t).forEach(x => { delete x.dataset.pad; x.style.padding = `${tp} ${r} ${b} ${l}`; });
+  const h = parseFloat($('#tpH').value);
+  if (h > 0) $$('td', t).forEach(x => setRowH(x, h * PX_MM * x.rowSpan));
+  $('#tableDlg').close(); markDirty();
+};
+// --- 셀 나누기 창
+$('#spOk').onclick = () => { const R = Math.max(1, Math.min(50, +$('#spR').value || 1)), C = Math.max(1, Math.min(50, +$('#spC').value || 1)); $('#splitDlg').close(); if (R > 1 || C > 1) splitCell(R, C); };
+// --- 표 만들기 창
+$('#bTableDlg').onclick = () => { hidePops(); $('#tableNewDlg').showModal(); };
+$('#tnOk').onclick = () => {
+  const R = Math.max(1, Math.min(100, +$('#tnR').value || 2)), C = Math.max(1, Math.min(30, +$('#tnC').value || 2));
+  $('#tableNewDlg').close(); insertTable(R, C);
+  const st = $('#tnS').value; if (st && st !== 'basic') setTimeout(() => applyTableStyle(st), 0);
+};
+
+// 표 탭 단추들
+$$('[data-tsel]').forEach(b => b.onclick = () => selectPart(b.dataset.tsel));
+$$('[data-tstyle]').forEach(b => b.onclick = () => applyTableStyle(b.dataset.tstyle));
+$$('[data-bp]').forEach(b => b.onclick = () => borderPreset(b.dataset.bp));
+$$('[data-ha]').forEach(b => b.onclick = () => cellTextAlign(b.dataset.ha));
+$('#bSplitN').onclick = () => { if (!tableCtx()) return; $('#spR').value = 1; $('#spC').value = 2; $('#splitDlg').showModal(); };
+$('#bEvenRows').onclick = () => { const c = tableCtx(); if (c) { evenHeights(c.t); markDirty(); } };
+$('#bTableProps').onclick = openTableDlg;
+
+// 줄 높이: 칸 아래쪽 경계를 끌어서
+let rowDrag = null;
+$('#doc').addEventListener('mousedown', e => {
+  const td = e.target.closest?.('td');
+  if (!td || !td.classList.contains('rowres')) return;
+  e.preventDefault(); e.stopPropagation();
+  withMerged(td.closest('.page'), () => {});
+  const t = td.closest('table'), g = tableGrid(t), r = td._r + td.rowSpan - 1;
+  const cells = $$('td', t).filter(x => x._r + x.rowSpan - 1 === r);
+  rowDrag = { cells, y0: e.clientY, h0: cells.map(x => x.getBoundingClientRect().height / ((+$('#zoom').value || 100) / 100)), z: (+$('#zoom').value || 100) / 100 };
+}, true);
+document.addEventListener('mousemove', e => {
+  if (rowDrag) { const d = (e.clientY - rowDrag.y0) / rowDrag.z; rowDrag.cells.forEach((x, i) => setRowH(x, Math.max(10, rowDrag.h0[i] + d))); return; }
+  if (e.buttons || colDrag) return;
+  const td = e.target.closest?.('#doc td');
+  $$('#doc td.rowres').forEach(x => x !== td && x.classList.remove('rowres'));
+  if (td) { const r = td.getBoundingClientRect(); td.classList.toggle('rowres', r.bottom - e.clientY < 4 && r.bottom - e.clientY > -2 && !td.classList.contains('colres')); }
+});
+document.addEventListener('mouseup', () => { if (rowDrag) { rowDrag = null; markDirty(); } });
+
+// 표 오른쪽 클릭 메뉴
+const tblMenu = $('#tblMenu');
+$('#doc').addEventListener('contextmenu', e => {
+  const td = e.target.closest('td'); if (!td || e.target.closest('figure.img')) return;
+  e.preventDefault();
+  if (!td.classList.contains('csel')) { clearCellSel(); placeCaret(td.querySelector('p') || td); }
+  savedRange = getSelection().rangeCount ? getSelection().getRangeAt(0).cloneRange() : savedRange;
+  tblMenu.style.left = Math.min(e.clientX, innerWidth - 230) + 'px'; tblMenu.style.top = Math.min(e.clientY, innerHeight - 470) + 'px';
+  tblMenu.classList.add('show');
+});
+document.addEventListener('mousedown', e => { if (!e.target.closest('#tblMenu')) tblMenu.classList.remove('show'); });
+tblMenu.addEventListener('mousedown', e => e.preventDefault());
+tblMenu.addEventListener('click', e => {
+  const b = e.target.closest('[data-tm]'); if (!b) return;
+  tblMenu.classList.remove('show');
+  const [k, v] = b.dataset.tm.split(':');
+  if (k === 't') $(`#tableBar [data-t="${v}"]`).click();
+  else if (k === 'sel') selectPart(v);
+  else if (k === 'split') $('#bSplitN').click();
+  else if (k === 'bg') $('#bCellBg').click();
+  else if (k === 'bp') borderPreset(v);
+  else if (k === 'props') openTableDlg();
 });
 
 // ============================================================ 팝업
